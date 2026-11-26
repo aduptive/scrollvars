@@ -434,7 +434,7 @@ export function ProductStory() {
 ## The component kit (React)
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.22.1, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.22.2, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
@@ -1052,6 +1052,10 @@ changes too, even when the user does not scroll. Release both subscriptions on
 teardown, define hidden-tab/offscreen/zero-area behavior, and keep essential text
 and navigation accessible independently of decorative graphics. The canvas
 harness is for actual canvases; SVG does not need a dummy canvas to use ScrollVars.
+
+### Gooey silhouettes
+
+For a bar with legible numbers, join SVG circles with tangent Bézier bridges and paint text separately. For draggable HTML discs, overlay a single SVG bridge between the two divs. For orbiting SVG particles, blur and threshold the alpha of the particle group. See [the three runnable studies](../examples/gooey-merge/) and the implementation details in [Gooey merge recipes](../AGENTS.md#gooey-merge-recipes).
 
 ## Accessibility
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.22.2 (2026-11-26)
+
+### Documentation and examples
+
+- Document three gooey merge recipes in the package skill and agent guide. The repository includes runnable indicator bar, draggable HTML field and filtered SVG orbit studies.
+
 ## 1.22.1 (2026-11-19)
 
 ### Fixed
