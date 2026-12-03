@@ -55,13 +55,41 @@ function paintText(ctx: CanvasRenderingContext2D, heading: HTMLElement, bounds: 
 
 
 export type RippleMotion = { radius: number, strength: number, speed: number, duration: number }
-export type LiquidRippleOptions = { hover?: Partial<RippleMotion>, click?: Partial<RippleMotion> }
+export type Impact = 'ring' | 'drop' | 'stone'
+export type WaterLight = {
+  enabled: boolean, intensity: number, scale: number, speed: number,
+  sharpness: number, turbulence: number, angle: number, color: string,
+}
+export type LiquidRippleOptions = {
+  hover?: Partial<RippleMotion & { enabled: boolean }>,
+  click?: Partial<RippleMotion & { enabled: boolean, impact: Impact }>,
+  caustics?: Partial<WaterLight>,
+}
 
-// CSS pixels, pixels of refraction, speed multiplier, seconds.
 export const rippleDefaults = {
-  hover: { radius: 155, strength: 4.5, speed: .70, duration: .95 },
-  click: { radius: 720, strength: 9, speed: .80, duration: 5.6 },
-} as const
+  hover: { enabled: true, radius: 155, strength: 4.5, speed: .70, duration: .95 },
+  click: { enabled: true, impact: 'ring' as Impact, radius: 720, strength: 9, speed: .80, duration: 5.6 },
+  caustics: { enabled: false, intensity: .46, scale: 160, speed: .62, sharpness: .68, turbulence: .58, angle: 25, color: '#acfff1' },
+}
+
+export const waterPresets = {
+  rings: rippleDefaults,
+  lagoon: {
+    hover: { ...rippleDefaults.hover, strength: 3 },
+    click: { ...rippleDefaults.click, impact: 'drop' },
+    caustics: { ...rippleDefaults.caustics, enabled: true },
+  },
+  pool: {
+    hover: { ...rippleDefaults.hover, strength: 6 },
+    click: { ...rippleDefaults.click, impact: 'stone', strength: 13, duration: 7 },
+    caustics: { ...rippleDefaults.caustics, enabled: true, scale: 110, intensity: .64, speed: .95, sharpness: .82, color: '#bbf5ff' },
+  },
+  reflections: {
+    hover: { ...rippleDefaults.hover, enabled: false },
+    click: { ...rippleDefaults.click, enabled: false },
+    caustics: { ...rippleDefaults.caustics, enabled: true, scale: 215, speed: .34, color: '#ffe7aa' },
+  },
+} satisfies Record<string, LiquidRippleOptions>
 
 const vertex = `
 attribute vec2 corner;
@@ -82,6 +110,33 @@ uniform vec3 pulses[4];
 uniform vec4 hoverMotion;
 uniform vec4 clickMotion;
 uniform vec2 hoverPhaseGain;
+uniform float impact;
+uniform float drawType;
+uniform vec4 lightMotion; // intensity, cell size, sharpness, curvature
+uniform vec3 lightColor;
+uniform vec2 lightDirection;
+uniform float waterTime;
+
+// A refracting wave surface concentrates light where its ray mapping folds.
+// Approximate that mapping's Jacobian from the curvatures of four crossing swells.
+vec3 swell(vec2 p, vec2 dir, float phase, float amplitude) {
+  return amplitude * cos(dot(p, dir) + phase) * vec3(dir.x*dir.x, dir.x*dir.y, dir.y*dir.y);
+}
+float caustic(vec2 point) {
+  vec2 p = vec2(dot(point, lightDirection), dot(point, vec2(-lightDirection.y, lightDirection.x)))
+    * (8. / lightMotion.y);
+  float t = waterTime;
+  p += lightMotion.w * vec2(sin(.64*p.y+.31*t), sin(.53*p.x-.24*t));
+  vec3 h = swell(p, vec2(.96,.28), t*.58, .87)
+    + swell(p, vec2(-.37,1.16), -t*.74, .72)
+    + swell(p, vec2(.82,-1.19), t*.38+.8, .41)
+    + swell(p, vec2(-1.56,-.55), -t*.47+2.1, .26);
+  float depth = .85 + lightMotion.w*.53;
+  float jacobian = abs((1.+depth*h.x)*(1.+depth*h.z)-depth*depth*h.y*h.y);
+  float width = mix(.33,.055,lightMotion.z);
+  float ridge = width / (width + jacobian*jacobian/width);
+  return .83*ridge + .17*exp(-2.6*jacobian);
+}
 void main() {
   vec2 p = uv * size;
   vec2 displacement = vec2(0.);
@@ -105,13 +160,26 @@ void main() {
         * (1. - smoothstep(clickMotion.x * .8, clickMotion.x, distanceToOrigin))
         * (1. - smoothstep(clickMotion.w * .4, clickMotion.w, age))
         * smoothstep(0., .12, age);
-      oscillation = clickMotion.y * cos(front / width * 5.);
+      float phase = front / width;
+      float wave = cos(phase * 5.);
+      if (impact > .5 && impact < 1.5) {
+        // A drop produces short capillary ripples behind a narrow leading crest.
+        wave = .68*cos(phase*9.) + .32*cos(phase*15. - age*1.2);
+      } else if (impact > 1.5) {
+        // A heavier impact adds a broad trough and a slower secondary swell.
+        wave = 1.12*cos(phase*3.8) - .48*cos(phase*7.3 + age*.57);
+      }
+      oscillation = clickMotion.y * wave;
     }
     displacement += direction * oscillation * envelope;
   }
   float glyph = texture2D(glyphs, uv + displacement / size).a;
   float opacity = glyph * ink.a;
-  gl_FragColor = vec4(ink.rgb * opacity, opacity);
+  float light = 0.;
+  if (lightMotion.x > 0.) light = caustic(p + displacement*2.) * lightMotion.x;
+  // Composite premultiplied light behind the readable type over any backdrop.
+  float reflected = light*(1.-opacity);
+  gl_FragColor = vec4(ink.rgb * opacity * drawType + lightColor * reflected, opacity * drawType + reflected);
 }`
 
 /** Apply to a uniformly styled LTR heading. The optional target extends the hit area. */
@@ -156,39 +224,79 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
   const hoverUniform = gl.getUniformLocation(program, 'hoverMotion')
   const clickUniform = gl.getUniformLocation(program, 'clickMotion')
   const phaseGain = gl.getUniformLocation(program, 'hoverPhaseGain')
-  const motion = { hover: { ...rippleDefaults.hover } as RippleMotion, click: { ...rippleDefaults.click } as RippleMotion }
+  const motion = { hover: { ...rippleDefaults.hover }, click: { ...rippleDefaults.click } }
+  const light = { ...rippleDefaults.caustics }
+  const lighting = gl.getUniformLocation(program, 'lightMotion')
+  const color = gl.getUniformLocation(program, 'lightColor')
+  const direction = gl.getUniformLocation(program, 'lightDirection')
+  const time = gl.getUniformLocation(program, 'waterTime')
+  const impact = gl.getUniformLocation(program, 'impact')
+  const drawType = gl.getUniformLocation(program, 'drawType')
+  let phase = 0, lastWaterFrame = 0
+  const hasLight = () => light.enabled && light.intensity > 0
   function set(next: LiquidRippleOptions) {
+    if (!active) return
     for (const kind of ['hover', 'click'] as const) {
       const settings = motion[kind]
       for (const key of ['radius', 'strength', 'speed', 'duration'] as const) {
         const value = next[kind]?.[key]
         if (typeof value === 'number' && Number.isFinite(value)) settings[key] = Math.max(key === 'strength' ? 0 : .01, value)
       }
+      if (typeof next[kind]?.enabled === 'boolean') settings.enabled = next[kind]!.enabled!
       gl.uniform4f(kind === 'hover' ? hoverUniform : clickUniform, settings.radius, settings.strength, settings.speed, settings.duration)
     }
+    if (!motion.hover.enabled) slots[0] = null
+    if (!motion.click.enabled) slots.fill(null, 1)
+    if (next.click?.impact && ['ring','drop','stone'].includes(next.click.impact)) motion.click.impact = next.click.impact
+    gl.uniform1f(impact, ['ring','drop','stone'].indexOf(motion.click.impact))
+    const patch = next.caustics
+    if (patch) {
+      if (typeof patch.enabled === 'boolean') light.enabled = patch.enabled
+      if (patch.color && /^#[0-9a-f]{6}$/i.test(patch.color)) light.color = patch.color
+      for (const key of ['intensity','sharpness','turbulence','scale','speed','angle'] as const) {
+        const value = patch[key]
+        if (typeof value !== 'number' || !Number.isFinite(value)) continue
+        if (key === 'angle') light.angle = value % 360
+        else if (key === 'speed') light.speed = Math.max(0,value)
+        else if (key === 'scale') light.scale = Math.max(8,value)
+        else light[key] = Math.min(1,Math.max(0,value))
+      }
+    }
+    gl.uniform4f(lighting, light.enabled ? light.intensity : 0, light.scale, light.sharpness, light.turbulence)
+    const rgb = parseInt(light.color.slice(1),16)
+    gl.uniform3f(color,(rgb >> 16)/255,((rgb >> 8)&255)/255,(rgb & 255)/255)
+    const angle = light.angle*Math.PI/180
+    gl.uniform2f(direction,Math.cos(angle),Math.sin(angle))
+    if (!document.hidden && !prefersReducedMotion() && (hasLight() || painting || slots.some(Boolean))) handle?.resume()
   }
-  set(options)
   type Pulse = { x: number, y: number, time: number }
   const slots: (Pulse | null)[] = Array(4).fill(null)
   const values = new Float32Array(12)
   let hoverX = 0, hoverY = 0, hoverStart = 0, previousFrame = 0
-  let ring = 0, active = true, painting = false, ready = false
+  let ring = 0, active = true, painting = false, refracting = false, ready = false
   let handle: EffectHandle | undefined
-  const positioned = getComputedStyle(heading).position === 'static'
-  const initialPosition = heading.style.position
+  const surface = target.contains(heading) ? target : heading
+  const positioned = getComputedStyle(surface).position === 'static'
+  const initialPosition = surface.style.position
   const fillProperty = '-webkit-text-fill-color'
   const initialFill = heading.style.getPropertyValue(fillProperty)
   const fillPriority = heading.style.getPropertyPriority(fillProperty)
-  if (positioned) heading.style.position = 'relative'
+  if (positioned) surface.style.position = 'relative'
   canvas.setAttribute('aria-hidden', 'true')
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;'
-  heading.append(canvas)
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden;border-radius:inherit;'
+  surface.append(canvas)
 
+  function renderTypeInCanvas(next: boolean) {
+    if (next === refracting) return
+    if (next) heading.style.setProperty(fillProperty, 'transparent')
+    else heading.style.setProperty(fillProperty, initialFill, fillPriority)
+    refracting = next
+  }
   function reset() {
     slots.fill(null)
-    previousFrame = 0
+    lastWaterFrame = previousFrame = 0
     if (painting) {
-      heading.style.setProperty(fillProperty, initialFill, fillPriority)
+      renderTypeInCanvas(false)
       canvas.style.visibility = 'hidden'
       painting = false
     }
@@ -213,9 +321,10 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(size, box.width, box.height)
     ready = true
+    if (hasLight() && !prefersReducedMotion() && !document.hidden) handle?.resume()
   }
   function frame(fx: EffectFrame) {
-    if (fx.reducedMotion || !ready) {reset(); return}
+    if (fx.reducedMotion || document.hidden || !ready) {reset(); return}
     const now = performance.now()
     let live = false
     for (let i = 0; i < slots.length; i++) {
@@ -242,17 +351,25 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
       live = true
     }
     previousFrame = now
-    if (!live) {reset(); return}
+    if (!live && !hasLight()) {reset(); return}
+    if (hasLight()) {
+      if (lastWaterFrame) phase += Math.min(now-lastWaterFrame,64) * .001 * light.speed
+      lastWaterFrame = now
+      gl.uniform1f(time,phase)
+    } else lastWaterFrame = 0
     gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.uniform1f(drawType, live ? 1 : 0)
     gl.uniform3fv(pulses, values)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
+    renderTypeInCanvas(live)
     if (!painting) {
-      heading.style.setProperty(fillProperty, 'transparent')
       canvas.style.visibility = 'visible'
       painting = true
     }
+    if (!live && light.speed === 0) handle?.pause()
   }
   function emit(x: number, y: number, isRing: boolean) {
+    if (!(isRing ? motion.click.enabled : motion.hover.enabled)) return
     if (!active || !ready || document.hidden || prefersReducedMotion()) return
     const now = performance.now()
     const box = canvas.getBoundingClientRect()
@@ -273,17 +390,24 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
   }
   function click(event: MouseEvent) { emit(event.clientX, event.clientY, true) }
   handle = mountEffect(canvas, { context: null, dprCap: 2, resize: rasterize, frame })
-  handle.pause()
+  set(options)
+  if (!hasLight()) handle.pause()
   target.addEventListener('pointermove', move, { passive: true })
   target.addEventListener('click', click)
-  const stopMotion = onMotionChange(reset)
-  document.addEventListener('visibilitychange', reset)
+  function syncMotion() {
+    if (prefersReducedMotion() || document.hidden) reset()
+    else if (hasLight()) handle?.resume()
+  }
+  const stopMotion = onMotionChange(syncMotion)
+  document.addEventListener('visibilitychange', syncMotion)
   document.fonts?.addEventListener('loadingdone', rasterize)
   const observer = new MutationObserver(() => {
-    if (!heading.contains(canvas)) heading.append(canvas)
+    if (!surface.contains(canvas)) surface.append(canvas)
     rasterize()
   })
   observer.observe(heading, { subtree: true, childList: true, characterData: true })
+  const headingResize = surface === heading ? null : new ResizeObserver(rasterize)
+  headingResize?.observe(heading)
   canvas.addEventListener('webglcontextlost', destroy, { once: true })
   function destroy() {
     if (!active) return
@@ -291,14 +415,15 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
     reset()
     stopMotion()
     observer.disconnect()
-    document.removeEventListener('visibilitychange', reset)
+    headingResize?.disconnect()
+    document.removeEventListener('visibilitychange', syncMotion)
     document.fonts?.removeEventListener('loadingdone', rasterize)
     target.removeEventListener('pointermove', move)
     target.removeEventListener('click', click)
     canvas.removeEventListener('webglcontextlost', destroy)
     handle?.destroy()
     canvas.remove()
-    if (positioned && heading.style.position === 'relative') heading.style.position = initialPosition
+    if (positioned && surface.style.position === 'relative') surface.style.position = initialPosition
     gl.deleteTexture(texture)
     gl.deleteBuffer(buffer)
     gl.deleteProgram(program)
@@ -308,7 +433,7 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
     get available() { return active },
     set,
     ripple() {
-      const box = canvas.getBoundingClientRect()
+      const box = heading.getBoundingClientRect()
       emit(box.left + box.width * .45, box.top + box.height * .42, true)
     },
     destroy,

@@ -185,23 +185,82 @@
 <main>
   <h1>Liquid Type · Pointer ripples</h1>
   <p class="tag">Move through the letters to leave a wake. Click or tap to send a wave outwards.</p>
-  <p class="meta"><b>Use it for:</b> A hero heading over a solid color, photo or video, with uniformly styled left-to-right text.<br><b>Knobs:</b> Tune hover and click independently with radius (CSS pixels), strength (pixels), speed (multiplier) and duration (seconds). Pass motion in React or call effect.set({ click: { duration: 4 } }) in vanilla. In vanilla, pass a second element to extend the interactive area.</p>
+  <p class="meta"><b>Use it for:</b> A hero heading over a solid color, photo or video, with uniformly styled left-to-right text.<br><b>Knobs:</b> Choose a water preset or tune caustic light independently of hover and impact. Set the light color, brightness, cell size, speed, sharpness, turbulence and direction. Tune hover and click independently with radius (CSS pixels), strength (pixels), speed (multiplier) and duration (seconds). Pass motion in React or call effect.set({ click: { duration: 4 } }) in vanilla. In vanilla, pass a second element to extend the interactive area.</p>
   <style>
 .ripple-stage {display:grid;place-items:center;padding:clamp(2rem,7vw,5rem) 1rem;background:#103416;color:#f8fb20;border-radius:1rem;text-align:center}
 .ripple-stage h2 {font:900 clamp(2.5rem,9vw,7rem)/.98 system-ui,sans-serif;letter-spacing:-.045em;margin:0;padding:.12em 0;color:inherit}
+.ripple-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:1rem;margin:1rem 0}
+.ripple-controls fieldset {min-width:0;border:1px solid var(--line);border-radius:.75rem;padding:.5rem 1rem 1rem}
+.ripple-controls fieldset > label {display:block;margin:.5rem 0}
+.ripple-preset,.ripple-controls details {grid-column:1/-1}
+.ripple-controls pre {max-height:15rem;overflow:auto}
+.ripple-controls legend {padding:0 .35rem}
+.ripple-field {display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 .75rem;margin-top:.45rem}
+.ripple-field output {color:var(--muted);font-variant-numeric:tabular-nums}
+.ripple-field input {grid-column:1/-1;width:100%;min-height:1.5rem;accent-color:var(--accent)}
 </style><div class="ripple-stage"><h2>MOVE THE<br>WATERS.</h2></div>
-<p><button type="button" id="ripple-trigger" hidden>Send a wave</button></p>
+<form class="ripple-controls" aria-label="Ripple settings">
+  <label class="ripple-preset">Water preset <select name="preset" disabled>
+    <option value="lagoon">Calm lagoon</option><option value="pool">Sunlit pool</option><option value="reflections">Light reflections only</option><option value="rings">Ripples only</option><option value="custom" disabled>Custom</option>
+  </select></label>
+  <fieldset disabled><legend>Caustic light</legend><label><input type="checkbox" name="caustics.enabled"> Enable caustic light</label><label>Light color <input type="color" name="caustics.color"></label><div class="ripple-field">
+      <label for="ripple-caustics-intensity">Brightness</label><output for="ripple-caustics-intensity"></output>
+      <input type="range" id="ripple-caustics-intensity" name="caustics.intensity" data-unit="" min="0" max="1" step="0.01">
+    </div><div class="ripple-field">
+      <label for="ripple-caustics-scale">Cell size</label><output for="ripple-caustics-scale"></output>
+      <input type="range" id="ripple-caustics-scale" name="caustics.scale" data-unit=" px" min="20" max="420" step="1">
+    </div><div class="ripple-field">
+      <label for="ripple-caustics-speed">Drift speed</label><output for="ripple-caustics-speed"></output>
+      <input type="range" id="ripple-caustics-speed" name="caustics.speed" data-unit="×" min="0" max="3" step="0.01">
+    </div><div class="ripple-field">
+      <label for="ripple-caustics-sharpness">Sharpness</label><output for="ripple-caustics-sharpness"></output>
+      <input type="range" id="ripple-caustics-sharpness" name="caustics.sharpness" data-unit="" min="0" max="1" step="0.01">
+    </div><div class="ripple-field">
+      <label for="ripple-caustics-turbulence">Turbulence</label><output for="ripple-caustics-turbulence"></output>
+      <input type="range" id="ripple-caustics-turbulence" name="caustics.turbulence" data-unit="" min="0" max="1" step="0.01">
+    </div><div class="ripple-field">
+      <label for="ripple-caustics-angle">Light angle</label><output for="ripple-caustics-angle"></output>
+      <input type="range" id="ripple-caustics-angle" name="caustics.angle" data-unit="°" min="0" max="360" step="1">
+    </div></fieldset>
+  <fieldset disabled><legend>Mouse hover</legend><label><input type="checkbox" name="hover.enabled"> Enable mouse hover</label><div class="ripple-field">
+      <label for="ripple-hover-radius">Radius</label><output for="ripple-hover-radius"></output>
+      <input type="range" id="ripple-hover-radius" name="hover.radius" data-unit=" px" min="30" max="1400" step="5">
+    </div><div class="ripple-field">
+      <label for="ripple-hover-strength">Strength</label><output for="ripple-hover-strength"></output>
+      <input type="range" id="ripple-hover-strength" name="hover.strength" data-unit=" px" min="0" max="28" step="0.5">
+    </div><div class="ripple-field">
+      <label for="ripple-hover-speed">Speed</label><output for="ripple-hover-speed"></output>
+      <input type="range" id="ripple-hover-speed" name="hover.speed" data-unit="×" min="0.1" max="2.5" step="0.05">
+    </div><div class="ripple-field">
+      <label for="ripple-hover-duration">Duration</label><output for="ripple-hover-duration"></output>
+      <input type="range" id="ripple-hover-duration" name="hover.duration" data-unit=" s" min="0.2" max="12" step="0.05">
+    </div></fieldset>
+  <fieldset disabled><legend>Click or tap</legend><label><input type="checkbox" name="click.enabled"> Enable click or tap</label><label>Impact <select name="click.impact"><option value="ring">Circular wave</option><option value="drop">Drop</option><option value="stone">Stone</option></select></label><div class="ripple-field">
+      <label for="ripple-click-radius">Radius</label><output for="ripple-click-radius"></output>
+      <input type="range" id="ripple-click-radius" name="click.radius" data-unit=" px" min="30" max="1400" step="5">
+    </div><div class="ripple-field">
+      <label for="ripple-click-strength">Strength</label><output for="ripple-click-strength"></output>
+      <input type="range" id="ripple-click-strength" name="click.strength" data-unit=" px" min="0" max="28" step="0.5">
+    </div><div class="ripple-field">
+      <label for="ripple-click-speed">Speed</label><output for="ripple-click-speed"></output>
+      <input type="range" id="ripple-click-speed" name="click.speed" data-unit="×" min="0.1" max="2.5" step="0.05">
+    </div><div class="ripple-field">
+      <label for="ripple-click-duration">Duration</label><output for="ripple-click-duration"></output>
+      <input type="range" id="ripple-click-duration" name="click.duration" data-unit=" s" min="0.2" max="12" step="0.05">
+    </div></fieldset>
+  <details><summary>Water settings (JSON)</summary><pre></pre></details>
+</form>
+<p><button type="button" id="ripple-trigger" hidden>Send a wave</button> <button type="button" id="ripple-reset" disabled>Reset settings</button></p>
 <p><a href="LiquidRipple.tsx" download>Download the React component</a> · <a href="liquid-ripple.ts" download>Download the vanilla TypeScript recipe</a></p>
 <script type="module">
 import { mountLiquidRipple } from './liquid-ripple.js'
+import { mountWaterControls } from './water-controls.js'
 const stage = document.querySelector('.ripple-stage')
 const effect = mountLiquidRipple(stage.querySelector('h2'), stage)
-const trigger = document.getElementById('ripple-trigger')
-function sync() { trigger.hidden = !effect.available || window.SV.prefersReducedMotion() }
-sync()
+const sync = mountWaterControls(document.querySelector('.ripple-controls'), effect,
+  document.getElementById('ripple-trigger'), document.getElementById('ripple-reset'))
 window.SV.onMotionChange(sync)
 stage.addEventListener('webglcontextlost', () => queueMicrotask(sync), true)
-trigger.addEventListener('click', () => effect.ripple())
 </script>
   <p class="meta"><b>Install:</b> <code>npx scrollvars add liquid-ripple</code><br><b>Styles:</b> Included in the component</p>
   <div class="tabs">

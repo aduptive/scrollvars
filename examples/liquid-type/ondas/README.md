@@ -20,7 +20,7 @@ Ajuste o caminho do import conforme a pasta do hero. O título e o conteúdo ren
 
 ## Ajuste do movimento
 
-A prop `motion` aceita dois grupos independentes. `hover` controla a passagem do mouse e `click` controla o clique ou toque. Cada grupo aceita `radius` (alcance em pixels CSS), `strength` (deslocamento em pixels), `speed` (multiplicador) e `duration` (segundos). O raio limita o alcance. A duração distribui a propagação no tempo. A velocidade ajusta quanto a frente da onda avança nesse intervalo, e as ondulações seguintes perdem força gradualmente.
+A prop `motion` aceita os grupos independentes `hover`, `click` e `caustics`. `hover` controla a passagem do mouse e `click` controla o clique ou toque. Cada grupo aceita `radius` (alcance em pixels CSS), `strength` (deslocamento em pixels), `speed` (multiplicador) e `duration` (segundos). O raio limita o alcance. A duração distribui a propagação no tempo. A velocidade ajusta quanto a frente da onda avança nesse intervalo, e as ondulações seguintes perdem força gradualmente.
 
 ```tsx
 <LiquidRipple as="h1" motion={{
@@ -45,7 +45,23 @@ const hero = document.querySelector<HTMLElement>('#hero')!
 const effect = mountLiquidRipple(heading, hero)
 ```
 
-Um botão pode chamar `effect.ripple()` para disparar pelo teclado. Na desmontagem, chame `effect.destroy()`. O efeito respeita movimento reduzido, permite rolagem nativa e encerra a animação quando a última onda se dissipa. Para a demo local, rode `npm run demo:sync`, sirva a raiz do repositório e abra `/examples/liquid-type/ondas/`. A página da galeria está em `/demo/fx/liquid-ripple.html`.
+### Reflexos de luz e tipos de impacto
+
+Use um dos quatro perfis exportados: `waterPresets.lagoon` (lagoa com gota), `waterPresets.pool` (piscina com pedra), `waterPresets.reflections` (só luz) e `waterPresets.rings` (ondas sem luz). Sem configuração, a receita conserva o comportamento de ondas sob demanda.
+
+```tsx
+import { LiquidRipple, waterPresets } from './components/fx/LiquidRipple'
+
+<section className="hero">
+  <LiquidRipple as="h1" surfaceSelector=".hero" motion={waterPresets.lagoon}>
+    Mova as águas.
+  </LiquidRipple>
+</section>
+```
+
+O seletor opcional indica um ancestral que recebe o reflexo. Em HTML, passe esse elemento como segundo argumento de `mountLiquidRipple` e o perfil como terceiro. Cada grupo tem seu próprio `enabled`. Em `click.impact`, escolha `ring`, `drop` ou `stone`. Em `caustics`, ajuste `intensity` (0–1), `scale` (pixels CSS por célula), `speed` (multiplicador, zero congela a luz), `sharpness` (0–1), `turbulence` (0–1), `angle` (graus) e `color` (hexadecimal de seis dígitos). A galeria salva a combinação no endereço e mostra o JSON para usar em `motion` ou `effect.set()`.
+
+Um botão pode chamar `effect.ripple()` para disparar pelo teclado. Na desmontagem, chame `effect.destroy()`. O efeito respeita movimento reduzido, permite rolagem nativa e encerra a animação quando a última onda se dissipa e a luz está parada ou desligada. Para a demo local, rode `npm run demo:sync`, sirva a raiz do repositório e abra `/examples/liquid-type/ondas/`. A página da galeria está em `/demo/fx/liquid-ripple.html`.
 
 ## Validação local de 3 de dezembro de 2026
 

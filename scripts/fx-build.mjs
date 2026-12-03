@@ -81,6 +81,7 @@ execFileSync(join(root, 'node_modules/.bin/esbuild'), [
   join(root, 'dist/glass/index.js'), '--bundle', '--minify', '--format=iife',
   '--global-name=SVGlass', '--outfile=' + join(out, 'sv-glass.js'),
 ])
+copyFileSync(join(root, 'scripts/fx-lib/water-controls.js'), join(out, 'water-controls.js'))
 writeFileSync(join(out, 'liquid-ripple.ts'), rippleSource)
 writeFileSync(join(out, rippleComponent.file), rippleComponent.content)
 execFileSync(join(root, 'node_modules/.bin/esbuild'), [

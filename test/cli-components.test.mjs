@@ -28,7 +28,7 @@ const COMPILE_ONLY = new Set(['gsap-scrub', 'three-scene']) // peer libraries ar
 // here: their gallery preview IS this component, rendered with fx.previewProps
 // (scripts/fx-render.mjs), so there is only one props source, not two.
 const FIXTURES = {
-  'liquid-ripple': { as: 'h1', id: 'hero-title', className: 'hero-title', children: 'Move the waters.' },
+  'liquid-ripple': { as: 'h1', id: 'hero-title', className: 'hero-title', children: 'Move the waters.', surfaceSelector: '.hero', motion: { caustics: { enabled: true }, click: { impact: 'stone' } } },
   glass: { blur: 6, lightMode: 'pointer' },
   'sequenced-scrub': { children: [h('p', { key: 1 }, 'first'), h('p', { key: 2 }, 'second')] },
   'split-reveal': { children: 'Words arrive one by one' },
