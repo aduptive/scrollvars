@@ -2,6 +2,15 @@ import { mountEffect, type EffectFrame, type EffectHandle } from 'scrollvars/can
 import { onMotionChange, prefersReducedMotion } from 'scrollvars'
 import { paintText } from '../../src/recipes/paint-text.js'
 
+export type RippleMotion = { radius: number, strength: number, speed: number, duration: number }
+export type LiquidRippleOptions = { hover?: Partial<RippleMotion>, click?: Partial<RippleMotion> }
+
+// CSS pixels, pixels of refraction, speed multiplier, seconds.
+export const rippleDefaults = {
+  hover: { radius: 155, strength: 4.5, speed: .70, duration: .95 },
+  click: { radius: 720, strength: 9, speed: .80, duration: 5.6 },
+} as const
+
 const vertex = `
 attribute vec2 corner;
 varying vec2 uv;
@@ -16,28 +25,37 @@ uniform sampler2D glyphs;
 uniform vec2 size;
 uniform vec4 ink;
 // Each active slot holds its center in CSS pixels and age in seconds.
-// The first three are local wakes, the remaining three are expanding rings.
-uniform vec3 pulses[6];
+// The first slot follows the cursor. Three further slots hold expanding rings.
+uniform vec3 pulses[4];
+uniform vec4 hoverMotion;
+uniform vec4 clickMotion;
+uniform vec2 hoverPhaseGain;
 void main() {
   vec2 p = uv * size;
-  float scale = clamp(size.x / 750., .72, 1.4);
   vec2 displacement = vec2(0.);
-  for (int i = 0; i < 6; ++i) {
+  for (int i = 0; i < 4; ++i) {
     float age = pulses[i].z;
     if (age < 0.) continue;
-    vec2 delta = (p - pulses[i].xy) / scale;
+    vec2 delta = p - pulses[i].xy;
     float distanceToOrigin = length(delta);
     vec2 direction = delta / max(distanceToOrigin, 1.);
     float envelope, oscillation;
-    if (i < 3) {
-      envelope = (1. - smoothstep(0., 78., distanceToOrigin)) * (1. - smoothstep(.03, .52, age));
-      oscillation = 7. * sin(distanceToOrigin * .088 - age * 17.);
+    if (i == 0) {
+      float radial = distanceToOrigin / hoverMotion.x;
+      envelope = (1. - smoothstep(0., 1., radial)) * (1. - smoothstep(0., hoverMotion.w, age));
+      oscillation = hoverMotion.y * sin(radial * 5.8 - hoverPhaseGain.x) * hoverPhaseGain.y;
     } else {
-      float front = distanceToOrigin - age * (size.x / scale * .64 + 145.);
-      envelope = (1. - smoothstep(8., 68., abs(front))) * (1. - smoothstep(.32, 1.65, age));
-      oscillation = 14. * cos(front * .092);
+      // Pace the wave across its configured radius over its lifetime.
+      float front = distanceToOrigin - clickMotion.x * (age / clickMotion.w) * clickMotion.z;
+      float width = clamp(clickMotion.x * .2, 65., 200.);
+      float train = front < 0. ? width * 3. : width;
+      envelope = (1. - smoothstep(0., train, abs(front)))
+        * (1. - smoothstep(clickMotion.x * .8, clickMotion.x, distanceToOrigin))
+        * (1. - smoothstep(clickMotion.w * .4, clickMotion.w, age))
+        * smoothstep(0., .12, age);
+      oscillation = clickMotion.y * cos(front / width * 5.);
     }
-    displacement += direction * oscillation * envelope * scale;
+    displacement += direction * oscillation * envelope;
   }
   float glyph = texture2D(glyphs, uv + displacement / size).a;
   float opacity = glyph * ink.a;
@@ -45,12 +63,12 @@ void main() {
 }`
 
 /** Apply to a uniformly styled LTR heading. The optional target extends the hit area. */
-export function mountLiquidRipple(heading: HTMLElement, target = heading) {
+export function mountLiquidRipple(heading: HTMLElement, target = heading, options: LiquidRippleOptions = {}) {
   const canvas = document.createElement('canvas')
   const source = document.createElement('canvas')
   const glyphContext = source.getContext('2d')
   const webgl = canvas.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false})
-  const fallback = { get available() { return false }, ripple() {}, destroy() {} }
+  const fallback = { get available() { return false }, set(_next: LiquidRippleOptions) {}, ripple() {}, destroy() {} }
   if (!webgl || !glyphContext || !window.ResizeObserver || !window.IntersectionObserver) return fallback
   const gl = webgl
   const ctx = glyphContext
@@ -83,11 +101,26 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading) {
   const size = gl.getUniformLocation(program, 'size')
   const pulses = gl.getUniformLocation(program, 'pulses[0]')
   const ink = gl.getUniformLocation(program, 'ink')
+  const hoverUniform = gl.getUniformLocation(program, 'hoverMotion')
+  const clickUniform = gl.getUniformLocation(program, 'clickMotion')
+  const phaseGain = gl.getUniformLocation(program, 'hoverPhaseGain')
+  const motion = { hover: { ...rippleDefaults.hover } as RippleMotion, click: { ...rippleDefaults.click } as RippleMotion }
+  function set(next: LiquidRippleOptions) {
+    for (const kind of ['hover', 'click'] as const) {
+      const settings = motion[kind]
+      for (const key of ['radius', 'strength', 'speed', 'duration'] as const) {
+        const value = next[kind]?.[key]
+        if (typeof value === 'number' && Number.isFinite(value)) settings[key] = Math.max(key === 'strength' ? 0 : .01, value)
+      }
+      gl.uniform4f(kind === 'hover' ? hoverUniform : clickUniform, settings.radius, settings.strength, settings.speed, settings.duration)
+    }
+  }
+  set(options)
   type Pulse = { x: number, y: number, time: number }
-  const slots: (Pulse | null)[] = Array(6).fill(null)
-  const values = new Float32Array(18)
-  let previous: Pulse | null = null
-  let wake = 0, ring = 0, active = true, painting = false, ready = false
+  const slots: (Pulse | null)[] = Array(4).fill(null)
+  const values = new Float32Array(12)
+  let hoverX = 0, hoverY = 0, hoverStart = 0, previousFrame = 0
+  let ring = 0, active = true, painting = false, ready = false
   let handle: EffectHandle | undefined
   const positioned = getComputedStyle(heading).position === 'static'
   const initialPosition = heading.style.position
@@ -101,7 +134,7 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading) {
 
   function reset() {
     slots.fill(null)
-    previous = null
+    previousFrame = 0
     if (painting) {
       heading.style.setProperty(fillProperty, initialFill, fillPriority)
       canvas.style.visibility = 'hidden'
@@ -137,12 +170,26 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading) {
       const pulse = slots[i]
       if (!pulse) { values[i * 3 + 2] = -1; continue }
       const age = (now - pulse.time) / 1000
-      if (age >= (i < 3 ? .52 : 1.65)) { values[i * 3 + 2] = -1; continue }
+      if (age >= (i === 0 ? motion.hover.duration : motion.click.duration)) {
+        slots[i] = null
+        values[i * 3 + 2] = -1
+        continue
+      }
       values[i * 3] = pulse.x
       values[i * 3 + 1] = pulse.y
+      if (i === 0) {
+        const blend = 1 - Math.exp(-Math.max(0, now - previousFrame) / 85)
+        hoverX += (pulse.x - hoverX) * blend
+        hoverY += (pulse.y - hoverY) * blend
+        values[0] = hoverX
+        values[1] = hoverY
+        const elapsed = (now - hoverStart) / 1000
+        gl.uniform2f(phaseGain, elapsed * 9 * motion.hover.speed, 1 - Math.exp(-elapsed * 12))
+      }
       values[i * 3 + 2] = age
       live = true
     }
+    previousFrame = now
     if (!live) {reset(); return}
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.uniform3fv(pulses, values)
@@ -156,22 +203,26 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading) {
   function emit(x: number, y: number, isRing: boolean) {
     if (!active || !ready || document.hidden || prefersReducedMotion()) return
     const now = performance.now()
-    if (!isRing && previous && (now - previous.time < 38 || Math.hypot(x - previous.x, y - previous.y) < 6)) return
     const box = canvas.getBoundingClientRect()
-    const slot = isRing ? 3 + ring++ % 3 : wake++ % 3
-    slots[slot] = { x: x - box.left, y: y - box.top, time: now }
-    if (!isRing) previous = { x, y, time: now }
+    const pulse = { x: x - box.left, y: y - box.top, time: now }
+    if (isRing) slots[1 + ring++ % 3] = pulse
+    else {
+      if (!slots[0]) {
+        hoverX = pulse.x
+        hoverY = pulse.y
+        hoverStart = previousFrame = now
+      }
+      slots[0] = pulse
+    }
     handle?.resume()
   }
   function move(event: PointerEvent) {
     if (event.pointerType === 'mouse' || event.pointerType === 'pen') emit(event.clientX, event.clientY, false)
   }
   function click(event: MouseEvent) { emit(event.clientX, event.clientY, true) }
-  function leave() { previous = null }
   handle = mountEffect(canvas, { context: null, dprCap: 2, resize: rasterize, frame })
   handle.pause()
   target.addEventListener('pointermove', move, { passive: true })
-  target.addEventListener('pointerleave', leave)
   target.addEventListener('click', click)
   const stopMotion = onMotionChange(reset)
   document.addEventListener('visibilitychange', reset)
@@ -191,7 +242,6 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading) {
     document.removeEventListener('visibilitychange', reset)
     document.fonts?.removeEventListener('loadingdone', rasterize)
     target.removeEventListener('pointermove', move)
-    target.removeEventListener('pointerleave', leave)
     target.removeEventListener('click', click)
     canvas.removeEventListener('webglcontextlost', destroy)
     handle?.destroy()
@@ -204,6 +254,7 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading) {
   }
   return {
     get available() { return active },
+    set,
     ripple() {
       const box = canvas.getBoundingClientRect()
       emit(box.left + box.width * .45, box.top + box.height * .42, true)

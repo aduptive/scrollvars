@@ -18,6 +18,21 @@ export default function Hero() {
 
 Ajuste o caminho do import conforme a pasta do hero. O título e o conteúdo renderizam no servidor. O componente monta a parte interativa no cliente. Use texto com tipografia e cor uniformes, escrito da esquerda para a direita. Quebras de linha explícitas e automáticas são aceitas. Para um título já desenhado em canvas, aplique a receita ao título HTML que fornecerá os glifos.
 
+## Ajuste do movimento
+
+A prop `motion` aceita dois grupos independentes. `hover` controla a passagem do mouse e `click` controla o clique ou toque. Cada grupo aceita `radius` (alcance em pixels CSS), `strength` (deslocamento em pixels), `speed` (multiplicador) e `duration` (segundos). O raio limita o alcance. A duração distribui a propagação no tempo. A velocidade ajusta quanto a frente da onda avança nesse intervalo, e as ondulações seguintes perdem força gradualmente.
+
+```tsx
+<LiquidRipple as="h1" motion={{
+  hover: { radius: 155, strength: 4.5, speed: 0.7, duration: 0.95 },
+  click: { radius: 720, strength: 9, speed: 0.8, duration: 5.6 },
+}}>
+  Mova as águas.
+</LiquidRipple>
+```
+
+Em JavaScript, `effect.set({ click: { speed: 0.6 } })` ajusta só a velocidade do clique. Os demais valores continuam em uso.
+
 ## Integração em HTML e TypeScript
 
 Baixe **Download the vanilla TypeScript recipe** da mesma galeria e importe o arquivo no bundler do site. Passe o título e, opcionalmente, uma área maior que receberá o mouse e o toque.
