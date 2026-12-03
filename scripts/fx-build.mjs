@@ -11,6 +11,7 @@ import { gzipSync } from 'node:zlib'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { rippleSource, rippleComponent } from './fx-lib/liquid-ripple.mjs'
 import { EFFECTS, COMPONENTS } from './fx-data.mjs'
 import { measureSizes } from './docs-data.mjs'
 import { SECTION_PREVIEW_SLUGS, renderSectionPreview } from './fx-render.mjs'
@@ -79,6 +80,12 @@ bundleGallery(root, out, true)
 execFileSync(join(root, 'node_modules/.bin/esbuild'), [
   join(root, 'dist/glass/index.js'), '--bundle', '--minify', '--format=iife',
   '--global-name=SVGlass', '--outfile=' + join(out, 'sv-glass.js'),
+])
+writeFileSync(join(out, 'liquid-ripple.ts'), rippleSource)
+writeFileSync(join(out, rippleComponent.file), rippleComponent.content)
+execFileSync(join(root, 'node_modules/.bin/esbuild'), [
+  join(out, 'liquid-ripple.ts'), '--bundle', '--minify', '--format=esm',
+  '--outfile=' + join(out, 'liquid-ripple.js'),
 ])
 copyFileSync(join(root, 'styles/glass.css'), join(out, 'glass.css'))
 copyFileSync(join(root, 'styles.css'), join(out, 'sv.css'))

@@ -5,6 +5,7 @@
  * prove that every component compiles and renders with the presets its preview
  * uses. scripts/fx-build.mjs turns this into pages, llms.txt and registry.json.
  */
+import { rippleComponent, rippleEffect } from './fx-lib/liquid-ripple.mjs'
 import { glassComponent, glassEffect } from './fx-lib/glass.mjs'
 import { compileMask3dCore } from './fx-lib/compile-mask3d.mjs'
 
@@ -838,6 +839,7 @@ useEffect(() => {
 </Track>`,
   },
   glassEffect,
+  rippleEffect,
   {
     slug: 'three-scene',
     // what the installed component needs: stylesheets (scrollvars/styles/<x>.css), peer deps, minimum scrollvars
@@ -1729,6 +1731,7 @@ function Portrait() {
 
 export const COMPONENTS = {
   glass: glassComponent,
+  'liquid-ripple': rippleComponent,
   'hero-cinematic': {
     file: 'HeroCinematic.tsx',
     content: `// ScrollVars fx · hero-cinematic

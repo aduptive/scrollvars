@@ -21,6 +21,8 @@ and browser support. Machine-readable index: https://scrollvars.dev/llms.txt.
 
 ### Documentation and examples
 
+- Add the Liquid Type pointer-ripple gallery study and downloadable React and vanilla integrations compatible with 1.22.1. Hover distorts nearby letters and click or tap emits an expanding wave.
+
 - Document three gooey merge recipes in the package skill and agent guide. The repository includes runnable indicator bar, draggable HTML field and filtered SVG orbit studies.
 
 ## Mental model
@@ -96,6 +98,8 @@ const effect = mountLiquidType(document.querySelector('h1'), {
 ```
 
 Refraction defaults to on and blur defaults to off. Call `effect.set({ refraction: false })` to leave only blur on. Each update preserves omitted options. Set both to false for native text. Call `effect.destroy()` on unmount. The recipe creates its decorative canvas, measures glyphs on content, font or size changes, and reuses cached textures during scroll. Reduced motion disables refraction. If WebGL is unavailable, the heading stays readable and `effect.available` is false. See `examples/liquid-type/` for the two controls and physical-device test record.
+
+For cursor and touch input, use the **liquid-ripple** gallery recipe. Its downloadable `LiquidRipple.tsx` and `liquid-ripple.ts` work with ScrollVars 1.22.1. Render `<LiquidRipple as="h1" className="hero-title">Your title</LiquidRipple>` or call `mountLiquidRipple(heading)` from the copied vanilla file. A tap/click emits a radial pulse, while mouse travel makes a short wake. See `examples/liquid-type/ondas/` for the touch study.
 
 ## Gooey merge recipes
 

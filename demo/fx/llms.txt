@@ -645,6 +645,44 @@ export function GlassStudy({ nonce, ...material }: GlassMaterial & { nonce?: str
 
 ```
 
+## Liquid Type · Pointer ripples (liquid-ripple)
+
+Move through the letters to leave a wake. Click or tap to send a wave outwards.
+Category: Pointer
+Use for: A hero heading over a solid color, photo or video, with uniformly styled left-to-right text.
+Knobs: Your heading controls the type, wrapping and color. In vanilla, pass a second element to extend the interactive area.
+Install: npx scrollvars add liquid-ripple
+Styles: included
+
+### Tailwind
+```html
+import { LiquidRipple } from './components/fx/LiquidRipple'
+
+export default function Hero() {
+  return <LiquidRipple as="h1" className="text-6xl font-black">Move the waters.</LiquidRipple>
+}
+```
+
+### CSS
+```html
+<!-- Download liquid-ripple.ts alongside your app entry. Install scrollvars@1.22.1. -->
+<h1 id="hero-title">Move the waters.</h1>
+<script type="module">
+import { mountLiquidRipple } from './liquid-ripple'
+const effect = mountLiquidRipple(document.querySelector('#hero-title'))
+// On unmount: effect.destroy()
+</script>
+```
+
+### React
+```tsx
+import { LiquidRipple } from './components/fx/LiquidRipple'
+
+export default function Hero() {
+  return <LiquidRipple as="h1" className="hero-title">Move the waters.</LiquidRipple>
+}
+```
+
 ## Three.js scene on the pin (three-scene)
 
 A WebGL scene scrubbed by scroll. The canvas harness runs the lifecycle, Three renders.

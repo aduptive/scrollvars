@@ -28,6 +28,7 @@ const COMPILE_ONLY = new Set(['gsap-scrub', 'three-scene']) // peer libraries ar
 // here: their gallery preview IS this component, rendered with fx.previewProps
 // (scripts/fx-render.mjs), so there is only one props source, not two.
 const FIXTURES = {
+  'liquid-ripple': { as: 'h1', id: 'hero-title', className: 'hero-title', children: 'Move the waters.' },
   glass: { blur: 6, lightMode: 'pointer' },
   'sequenced-scrub': { children: [h('p', { key: 1 }, 'first'), h('p', { key: 2 }, 'second')] },
   'split-reveal': { children: 'Words arrive one by one' },
@@ -801,7 +802,8 @@ for (const fx of EFFECTS) {
       // second, hand-typed string. renderStatic itself throws on any React
       // warning on stderr, under either React version.
       const markup = renderStatic(mod[name], fx.previewProps)
-      assert.ok(markup.length > 50, 'renders markup on the server')
+      if (fx.slug === 'liquid-ripple') assert.equal(markup, '<h1 id="hero-title" class="hero-title">Move the waters.</h1>')
+    assert.ok(markup.length > 50, 'renders markup on the server')
       // demo/fx/<slug>.html is generated once, under the repo's default React
       // (19, `npm run demo:sync`), so under test:react18 this same comparison
       // IS the cross-major check: React 18's renderToStaticMarkup escapes a
@@ -820,6 +822,7 @@ for (const fx of EFFECTS) {
     }
 
     const markup = renderToStaticMarkup(h(mod[name], FIXTURES[fx.slug]))
+    if (fx.slug === 'liquid-ripple') assert.equal(markup, '<h1 id="hero-title" class="hero-title">Move the waters.</h1>')
     assert.ok(markup.length > 50, 'renders markup on the server')
     const want = tokens(fx.preview)
     const have = tokens(markup)
