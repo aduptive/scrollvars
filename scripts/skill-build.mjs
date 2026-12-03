@@ -49,6 +49,7 @@ const mentalModel = extract(agents, '## Mental model (the one rule)\n\n', '\n\n#
 const guard = extract(agents, '<!-- vars:end -->\n\n', ' (never fail hidden).', 'fail-visible guard sentence').replace(/\s+/g, ' ') + ' (never fail hidden).'
 const imports = extract(agents, '## Imports\n\n', '\n\n## The fx gallery', 'imports section')
 const gallery = extract(agents, '## The fx gallery (prefer for common patterns)\n\n', '\n\n## Recipes', 'fx gallery section')
+const liquidType = extract(agents, '### Liquid type\n\n', '\n\n### Gooey merge recipes', 'liquid type recipe')
 const gooey = extract(agents, '### Gooey merge recipes\n\n', '\n\n**Entrance reveal (most common):**', 'gooey merge recipes')
 
 const perfRules = extract(agents, '## Performance rules (violating these is the whole reason this lib exists)\n\n', '\n\n## Browser support', 'performance rules section')
@@ -78,6 +79,10 @@ ${imports}
 ## Prefer the fx gallery over hand-written CSS
 
 ${gallery}
+
+## Liquid type
+
+${liquidType}
 
 ## Gooey merge recipes
 

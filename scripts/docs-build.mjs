@@ -205,6 +205,11 @@ mapping becomes pure CSS.</p>
 <p><code>mountGlass(canvas, options)</code> and the React <code>&lt;Glass&gt;</code> overlay refract a supplied scene texture.
 Import <code>scrollvars/styles/glass.css</code>. Supply <code>points</code> for a custom convex polygon.
 See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v${VERSION}/docs/glass.md">Glass API guide</a>.</p>
+<h3 id="liquid-type">Liquid type</h3>
+<p>Import <code>mountLiquidType</code> from <code>scrollvars/recipes/liquid-type</code> and call
+<code>mountLiquidType(heading, { blur: true, refraction: true })</code> on a uniformly styled heading over a solid background.
+Toggle either option with <code>set()</code> and call <code>destroy()</code> on unmount.
+The <a href="https://github.com/aduptive/scrollvars/tree/v${VERSION}/examples/liquid-type">example and device test record</a> cover both modes.</p>
 <h3 id="gooey-merge">Gooey merge recipes</h3>
 <p>Join SVG circles with Bézier bridges for an indicator bar, overlay an SVG bridge on draggable HTML discs, or blur and threshold the alpha of an SVG particle group for a liquid orbit. The <a href="https://github.com/aduptive/scrollvars/tree/v${VERSION}/examples/gooey-merge">three runnable examples</a> share the same study page.</p>
 

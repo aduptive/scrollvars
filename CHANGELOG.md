@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.22.2 (2026-11-26)
+## 1.23.0 (unreleased)
+
+### Added
+
+- Apply liquid type to an existing HTML heading with the opt-in `scrollvars/recipes/liquid-type` import. Toggle progressive blur and refraction independently. Both use the same scroll driver and preserve the native heading.
 
 ### Documentation and examples
 

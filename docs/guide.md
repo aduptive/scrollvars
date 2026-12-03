@@ -11,6 +11,7 @@
 - [Component kit](#the-component-kit-react)
 - [Slider](#slider-swiper-featherweight)
 - [Canvas](#canvas-effects-scrollvarscanvas)
+- [Liquid type](#liquid-type)
 - [Defaults](#defaults-the-tuned-knobs)
 - [Browser support](#browser-support)
 - [Scoped clocks](#scoped-clocks-an-opt-in-for-deep-pages)
@@ -434,7 +435,7 @@ export function ProductStory() {
 ## The component kit (React)
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.22.2, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.23.0, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
@@ -731,6 +732,10 @@ import { track } from 'scrollvars'
 
 const untrack = track(el, { scenes: 4, onScene: (i) => console.log('scene', i) })
 ```
+
+## Liquid type
+
+Use `mountLiquidType(heading, { refraction: true, blur: true })` from `scrollvars/recipes/liquid-type` to apply the two edge effects to an existing HTML heading. Either option can be changed independently with `set()`. See the [recipe and Safari device test](../examples/liquid-type/README.md).
 
 ## Defaults (the tuned knobs)
 

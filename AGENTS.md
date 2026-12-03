@@ -77,7 +77,7 @@ import 'scrollvars/styles/core.css'               // entrances, stagger, drift, 
 ```
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.22.2, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.23.0, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
@@ -109,6 +109,21 @@ aduptive/scrollvars` (the open agent skills convention, both scan a repo's
 `skills/<name>/SKILL.md`).
 
 ## Recipes
+
+### Liquid type
+
+Apply the optional recipe to an existing heading after it mounts. The heading can wrap naturally or use explicit `<br>` breaks. Use uniformly styled left-to-right text over a solid background.
+
+```js
+import { mountLiquidType } from 'scrollvars/recipes/liquid-type'
+
+const effect = mountLiquidType(document.querySelector('h1'), {
+  blur: true,
+  refraction: true,
+})
+```
+
+Refraction defaults to on and blur defaults to off. Call `effect.set({ refraction: false })` to leave only blur on. Each update preserves omitted options. Set both to false for native text. Call `effect.destroy()` on unmount. The recipe creates its decorative canvas, measures glyphs on content, font or size changes, and reuses cached textures during scroll. Reduced motion disables refraction. If WebGL is unavailable, the heading stays readable and `effect.available` is false. See `examples/liquid-type/` for the two controls and physical-device test record.
 
 ### Gooey merge recipes
 

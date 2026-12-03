@@ -1,6 +1,6 @@
 {
   "name": "scrollvars",
-  "version": "1.22.2",
+  "version": "1.23.0",
   "description": "Tiny scroll-driven animation engine: one rAF loop in, CSS variables out. Zero dependencies.",
   "type": "module",
   "main": "dist/index.js",
@@ -24,7 +24,8 @@
     "./styles/*.css": "./styles/*.css",
     "./package.json": "./package.json",
     "./glass": "./dist/glass/index.js",
-    "./react/glass": "./dist/react/glass.js"
+    "./react/glass": "./dist/react/glass.js",
+    "./recipes/liquid-type": "./dist/recipes/liquid-type.js"
   },
   "typesVersions": {
     "*": {
@@ -45,6 +46,9 @@
       ],
       "react/glass": [
         "dist/react/glass.d.ts"
+      ],
+      "recipes/liquid-type": [
+        "dist/recipes/liquid-type.d.ts"
       ]
     }
   },
