@@ -5,9 +5,9 @@ export function mountWaterControls(form, effect, trigger, reset) {
   const preset = form.elements.namedItem('preset')
   const inputs = Array.from(form.querySelectorAll('[name*="."]'))
   const url = new URL(location.href)
-  const hasOverrides = inputs.some(input => url.searchParams.has(input.name))
+  const defaultPreset = 'rings'
   const initial = url.searchParams.get('preset')
-  let base = Object.prototype.hasOwnProperty.call(waterPresets, initial) ? initial : hasOverrides ? 'rings' : 'lagoon'
+  let base = Object.prototype.hasOwnProperty.call(waterPresets, initial) ? initial : defaultPreset
 
   function value(input) {
     if (input.type === 'checkbox') return input.checked
@@ -44,16 +44,12 @@ export function mountWaterControls(form, effect, trigger, reset) {
   }
   function writeUrl() {
     const dest = new URL(location.href)
-    if (base === 'lagoon') dest.searchParams.delete('preset')
+    if (base === defaultPreset) dest.searchParams.delete('preset')
     else dest.searchParams.set('preset',base)
     for (const input of inputs) {
       const [group,key] = input.name.split('.')
       if (value(input) === waterPresets[base][group][key]) dest.searchParams.delete(input.name)
-      else {
-        // Explicit base keeps customized lagoon links distinct from older ripple-only links.
-        dest.searchParams.set('preset',base)
-        dest.searchParams.set(input.name,String(value(input)))
-      }
+      else dest.searchParams.set(input.name,String(value(input)))
     }
     history.replaceState(history.state,'',dest)
   }
@@ -74,7 +70,7 @@ export function mountWaterControls(form, effect, trigger, reset) {
     else apply()
     writeUrl()
   })
-  reset.addEventListener('click', () => { load('lagoon'); writeUrl() })
+  reset.addEventListener('click', () => { load(defaultPreset); writeUrl() })
   trigger.addEventListener('click', () => effect.ripple())
   function sync() {
     const disabled = !effect.available || matchMedia('(prefers-reduced-motion: reduce)').matches ||

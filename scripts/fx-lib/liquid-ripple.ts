@@ -4,7 +4,9 @@ import { paintText } from '../../src/recipes/paint-text.js'
 
 export type RippleMotion = { radius: number, strength: number, speed: number, duration: number }
 export type Impact = 'ring' | 'drop' | 'stone'
+export type LightTarget = 'text' | 'background'
 export type WaterLight = {
+  target: LightTarget,
   enabled: boolean, intensity: number, scale: number, speed: number,
   sharpness: number, turbulence: number, angle: number, color: string,
 }
@@ -17,7 +19,7 @@ export type LiquidRippleOptions = {
 export const rippleDefaults = {
   hover: { enabled: true, radius: 155, strength: 4.5, speed: .70, duration: .95 },
   click: { enabled: true, impact: 'ring' as Impact, radius: 720, strength: 9, speed: .80, duration: 5.6 },
-  caustics: { enabled: false, intensity: .46, scale: 160, speed: .62, sharpness: .68, turbulence: .58, angle: 25, color: '#acfff1' },
+  caustics: { enabled: false, target: 'background' as LightTarget, intensity: .46, scale: 160, speed: .62, sharpness: .68, turbulence: .58, angle: 25, color: '#acfff1' },
 }
 
 export const waterPresets = {
@@ -53,8 +55,10 @@ uniform sampler2D glyphs;
 uniform vec2 size;
 uniform vec4 ink;
 // Each active slot holds its center in CSS pixels and age in seconds.
-// The first slot follows the cursor. Three further slots hold expanding rings.
-uniform vec3 pulses[4];
+// The first slot follows the cursor. Remaining slots hold independently timed impacts.
+uniform vec3 pulses[PULSE_CAPACITY];
+uniform int pulseCount;
+uniform bool lightOnText;
 uniform vec4 hoverMotion;
 uniform vec4 clickMotion;
 uniform vec2 hoverPhaseGain;
@@ -88,7 +92,8 @@ float caustic(vec2 point) {
 void main() {
   vec2 p = uv * size;
   vec2 displacement = vec2(0.);
-  for (int i = 0; i < 4; ++i) {
+  for (int i = 0; i < PULSE_CAPACITY; ++i) {
+    if (i >= pulseCount) break;
     float age = pulses[i].z;
     if (age < 0.) continue;
     vec2 delta = p - pulses[i].xy;
@@ -124,7 +129,14 @@ void main() {
   float glyph = texture2D(glyphs, uv + displacement / size).a;
   float opacity = glyph * ink.a;
   float light = 0.;
-  if (lightMotion.x > 0.) light = caustic(p + displacement*2.) * lightMotion.x;
+  if (lightMotion.x > 0. && (!lightOnText || opacity > 0.)) {
+    light = caustic(p + displacement*2.) * lightMotion.x;
+  }
+  if (lightOnText) {
+    vec3 litInk = mix(ink.rgb, lightColor, light);
+    gl_FragColor = vec4(litInk * opacity * drawType, opacity * drawType);
+    return;
+  }
   // Composite premultiplied light behind the readable type over any backdrop.
   float reflected = light*(1.-opacity);
   gl_FragColor = vec4(ink.rgb * opacity * drawType + lightColor * reflected, opacity * drawType + reflected);
@@ -141,8 +153,11 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
   const gl = webgl
   const ctx = glyphContext
 
+  // Leave uniform space for lighting and material properties on smaller WebGL devices.
+  const capacity = Math.max(2, Math.min(64, gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS) - 16))
+  const waterFragment = `#define PULSE_CAPACITY ${capacity}\n${fragment}`
   const program = gl.createProgram()!
-  for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
+  for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, waterFragment]] as const) {
     const shader = gl.createShader(type)!
     gl.shaderSource(shader, code)
     gl.compileShader(shader)
@@ -168,6 +183,8 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
   for (const param of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, param, gl.LINEAR)
   const size = gl.getUniformLocation(program, 'size')
   const pulses = gl.getUniformLocation(program, 'pulses[0]')
+  const pulseCount = gl.getUniformLocation(program, 'pulseCount')
+  const lightOnText = gl.getUniformLocation(program, 'lightOnText')
   const ink = gl.getUniformLocation(program, 'ink')
   const hoverUniform = gl.getUniformLocation(program, 'hoverMotion')
   const clickUniform = gl.getUniformLocation(program, 'clickMotion')
@@ -194,11 +211,15 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
       gl.uniform4f(kind === 'hover' ? hoverUniform : clickUniform, settings.radius, settings.strength, settings.speed, settings.duration)
     }
     if (!motion.hover.enabled) slots[0] = null
-    if (!motion.click.enabled) slots.fill(null, 1)
+    if (!motion.click.enabled) {
+      slots.fill(null, 1)
+      queuedImpacts.length = 0
+    }
     if (next.click?.impact && ['ring','drop','stone'].includes(next.click.impact)) motion.click.impact = next.click.impact
     gl.uniform1f(impact, ['ring','drop','stone'].indexOf(motion.click.impact))
     const patch = next.caustics
     if (patch) {
+      if (patch.target === 'text' || patch.target === 'background') light.target = patch.target
       if (typeof patch.enabled === 'boolean') light.enabled = patch.enabled
       if (patch.color && /^#[0-9a-f]{6}$/i.test(patch.color)) light.color = patch.color
       for (const key of ['intensity','sharpness','turbulence','scale','speed','angle'] as const) {
@@ -210,6 +231,7 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
         else light[key] = Math.min(1,Math.max(0,value))
       }
     }
+    gl.uniform1i(lightOnText, light.target === 'text' ? 1 : 0)
     gl.uniform4f(lighting, light.enabled ? light.intensity : 0, light.scale, light.sharpness, light.turbulence)
     const rgb = parseInt(light.color.slice(1),16)
     gl.uniform3f(color,(rgb >> 16)/255,((rgb >> 8)&255)/255,(rgb & 255)/255)
@@ -218,10 +240,11 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
     if (!document.hidden && !prefersReducedMotion() && (hasLight() || painting || slots.some(Boolean))) handle?.resume()
   }
   type Pulse = { x: number, y: number, time: number }
-  const slots: (Pulse | null)[] = Array(4).fill(null)
-  const values = new Float32Array(12)
+  const slots: (Pulse | null)[] = Array(capacity).fill(null)
+  const queuedImpacts: Pulse[] = []
+  const values = new Float32Array(capacity * 3)
   let hoverX = 0, hoverY = 0, hoverStart = 0, previousFrame = 0
-  let ring = 0, active = true, painting = false, refracting = false, ready = false
+  let active = true, painting = false, refracting = false, ready = false
   let handle: EffectHandle | undefined
   const surface = target.contains(heading) ? target : heading
   const positioned = getComputedStyle(surface).position === 'static'
@@ -242,6 +265,7 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
   }
   function reset() {
     slots.fill(null)
+    queuedImpacts.length = 0
     lastWaterFrame = previousFrame = 0
     if (painting) {
       renderTypeInCanvas(false)
@@ -252,7 +276,8 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
   }
   function rasterize() {
     if (!active || !canvas.width || !canvas.height) return
-    reset()
+    // Font and layout refreshes must not restart live waves.
+    renderTypeInCanvas(false)
     const box = canvas.getBoundingClientRect()
     if (!box.width || !box.height) {ready = false; return}
     source.width = canvas.width
@@ -269,21 +294,23 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(size, box.width, box.height)
     ready = true
-    if (hasLight() && !prefersReducedMotion() && !document.hidden) handle?.resume()
+    if ((hasLight() || slots.some(Boolean)) && !prefersReducedMotion() && !document.hidden) handle?.resume()
   }
   function frame(fx: EffectFrame) {
     if (fx.reducedMotion || document.hidden || !ready) {reset(); return}
     const now = performance.now()
-    let live = false
+    let count = 0
     for (let i = 0; i < slots.length; i++) {
-      const pulse = slots[i]
+      let pulse = slots[i]
+      const duration = i === 0 ? motion.hover.duration : motion.click.duration
+      if (pulse && now - pulse.time >= duration * 1000) slots[i] = pulse = null
+      if (!pulse && i > 0 && queuedImpacts.length) {
+        pulse = queuedImpacts.shift()!
+        pulse.time = now
+        slots[i] = pulse
+      }
       if (!pulse) { values[i * 3 + 2] = -1; continue }
       const age = (now - pulse.time) / 1000
-      if (age >= (i === 0 ? motion.hover.duration : motion.click.duration)) {
-        slots[i] = null
-        values[i * 3 + 2] = -1
-        continue
-      }
       values[i * 3] = pulse.x
       values[i * 3 + 1] = pulse.y
       if (i === 0) {
@@ -296,8 +323,9 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
         gl.uniform2f(phaseGain, elapsed * 9 * motion.hover.speed, 1 - Math.exp(-elapsed * 12))
       }
       values[i * 3 + 2] = age
-      live = true
+      count = i + 1
     }
+    const live = count > 0
     previousFrame = now
     if (!live && !hasLight()) {reset(); return}
     if (hasLight()) {
@@ -306,10 +334,12 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
       gl.uniform1f(time,phase)
     } else lastWaterFrame = 0
     gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.uniform1f(drawType, live ? 1 : 0)
+    const drawGlyphs = live || (hasLight() && light.target === 'text')
+    gl.uniform1f(drawType, drawGlyphs ? 1 : 0)
+    gl.uniform1i(pulseCount, count)
     gl.uniform3fv(pulses, values)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    renderTypeInCanvas(live)
+    renderTypeInCanvas(drawGlyphs)
     if (!painting) {
       canvas.style.visibility = 'visible'
       painting = true
@@ -322,8 +352,11 @@ export function mountLiquidRipple(heading: HTMLElement, target = heading, option
     const now = performance.now()
     const box = canvas.getBoundingClientRect()
     const pulse = { x: x - box.left, y: y - box.top, time: now }
-    if (isRing) slots[1 + ring++ % 3] = pulse
-    else {
+    if (isRing) {
+      const free = slots.findIndex((slot, i) => i > 0 && !slot)
+      if (free < 0 || queuedImpacts.length) queuedImpacts.push(pulse)
+      else slots[free] = pulse
+    } else {
       if (!slots[0]) {
         hoverX = pulse.x
         hoverY = pulse.y

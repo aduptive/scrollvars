@@ -67,7 +67,7 @@ function motionGroup(kind, title) {
   })
   const toggle = `<label><input type="checkbox" name="${kind}.enabled"> Enable ${title.toLowerCase()}</label>`
   const impact = '<label>Impact <select name="click.impact"><option value="ring">Circular wave</option><option value="drop">Drop</option><option value="stone">Stone</option></select></label>'
-  const color = '<label>Light color <input type="color" name="caustics.color"></label>'
+  const color = '<label>Apply light to <select name="caustics.target"><option value="background">Background</option><option value="text">Letters only</option></select></label><label>Light color <input type="color" name="caustics.color"></label>'
   return `<fieldset disabled><legend>${title}</legend>${toggle}${kind === 'click' ? impact : kind === 'caustics' ? color : ''}${sliders.join('')}</fieldset>`
 }
 
@@ -76,7 +76,7 @@ export const rippleEffect = {
   requires: { styles: [], min: '1.22.1' },
   tagline: 'Move through the letters to leave a wake. Click or tap to send a wave outwards.',
   when: 'A hero heading over a solid color, photo or video, with uniformly styled left-to-right text.',
-  knobs: 'Choose a water preset or tune caustic light independently of hover and impact. Set the light color, brightness, cell size, speed, sharpness, turbulence and direction. Tune hover and click independently with radius (CSS pixels), strength (pixels), speed (multiplier) and duration (seconds). Pass motion in React or call effect.set({ click: { duration: 4 } }) in vanilla. In vanilla, pass a second element to extend the interactive area.',
+  knobs: 'Choose a water preset or tune caustic light independently of hover and impact. Apply light to the letters or the background. Set the light color, brightness, cell size, speed, sharpness, turbulence and direction. Tune hover and click independently with radius (CSS pixels), strength (pixels), speed (multiplier) and duration (seconds). Pass motion in React or call effect.set({ click: { duration: 4 } }) in vanilla. In vanilla, pass a second element to extend the interactive area.',
   preview: `<style>
 .ripple-stage {display:grid;place-items:center;padding:clamp(2rem,7vw,5rem) 1rem;background:#103416;color:#f8fb20;border-radius:1rem;text-align:center}
 .ripple-stage h2 {font:900 clamp(2.5rem,9vw,7rem)/.98 system-ui,sans-serif;letter-spacing:-.045em;margin:0;padding:.12em 0;color:inherit}
@@ -92,7 +92,7 @@ export const rippleEffect = {
 </style><div class="ripple-stage"><h2>MOVE THE<br>WATERS.</h2></div>
 <form class="ripple-controls" aria-label="Ripple settings">
   <label class="ripple-preset">Water preset <select name="preset" disabled>
-    <option value="lagoon">Calm lagoon</option><option value="pool">Sunlit pool</option><option value="reflections">Light reflections only</option><option value="rings">Ripples only</option><option value="custom" disabled>Custom</option>
+    <option value="rings" selected>Ripples only</option><option value="lagoon">Calm lagoon</option><option value="pool">Sunlit pool</option><option value="reflections">Light reflections only</option><option value="custom" disabled>Custom</option>
   </select></label>
   ${motionGroup('caustics', 'Caustic light')}
   ${motionGroup('hover', 'Mouse hover')}

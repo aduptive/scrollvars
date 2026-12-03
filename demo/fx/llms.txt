@@ -650,7 +650,7 @@ export function GlassStudy({ nonce, ...material }: GlassMaterial & { nonce?: str
 Move through the letters to leave a wake. Click or tap to send a wave outwards.
 Category: Pointer
 Use for: A hero heading over a solid color, photo or video, with uniformly styled left-to-right text.
-Knobs: Choose a water preset or tune caustic light independently of hover and impact. Set the light color, brightness, cell size, speed, sharpness, turbulence and direction. Tune hover and click independently with radius (CSS pixels), strength (pixels), speed (multiplier) and duration (seconds). Pass motion in React or call effect.set({ click: { duration: 4 } }) in vanilla. In vanilla, pass a second element to extend the interactive area.
+Knobs: Choose a water preset or tune caustic light independently of hover and impact. Apply light to the letters or the background. Set the light color, brightness, cell size, speed, sharpness, turbulence and direction. Tune hover and click independently with radius (CSS pixels), strength (pixels), speed (multiplier) and duration (seconds). Pass motion in React or call effect.set({ click: { duration: 4 } }) in vanilla. In vanilla, pass a second element to extend the interactive area.
 Install: npx scrollvars add liquid-ripple
 Styles: included
 
