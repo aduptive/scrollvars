@@ -57,6 +57,8 @@
     "bin",
     "styles",
     "skills",
+    "examples/liquid-type",
+    "examples/gooey-merge",
     "styles.css",
     "AGENTS.md"
   ],

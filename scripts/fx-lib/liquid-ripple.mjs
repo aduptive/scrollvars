@@ -99,8 +99,8 @@ export const rippleEffect = {
   ${motionGroup('click', 'Click or tap')}
   <details><summary>Water settings (JSON)</summary><pre></pre></details>
 </form>
-<p><button type="button" id="ripple-trigger" hidden>Send a wave</button> <button type="button" id="ripple-reset" disabled>Reset settings</button></p>
-<p><a href="LiquidRipple.tsx" download>Download the React component</a> · <a href="liquid-ripple.ts" download>Download the vanilla TypeScript recipe</a></p>
+<p><button type="button" id="ripple-trigger" disabled>Send a wave</button> <button type="button" id="ripple-reset" disabled>Reset settings</button></p>
+<p><a href="LiquidRipple.tsx" download>Download the React component</a> · <a href="liquid-ripple.ts" download>Download the vanilla TypeScript recipe</a> · <a href="liquid-ripple.js" download>Download browser JavaScript</a></p>
 <script type="module">
 import { mountLiquidRipple } from './liquid-ripple.js'
 import { mountWaterControls } from './water-controls.js'
@@ -112,10 +112,10 @@ window.SV.onMotionChange(sync)
 stage.addEventListener('webglcontextlost', () => queueMicrotask(sync), true)
 </script>`,
   tailwind: usage.replace('className="hero-title"', 'className="text-6xl font-black"'),
-  css: `<!-- Download liquid-ripple.ts alongside your app entry. Install scrollvars@1.22.1. -->
+  css: `<!-- Save liquid-ripple.js next to this HTML file. -->
 <h1 id="hero-title">Move the waters.</h1>
 <script type="module">
-import { mountLiquidRipple } from './liquid-ripple'
+import { mountLiquidRipple } from './liquid-ripple.js'
 const effect = mountLiquidRipple(document.querySelector('#hero-title'))
 // On unmount: effect.destroy()
 </script>`,

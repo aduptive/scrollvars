@@ -39,7 +39,7 @@ export function mountWaterControls(form, effect, trigger, reset) {
       const [group,key] = input.name.split('.')
       return value(input) === waterPresets[base][group][key]
     }) ? base : 'custom'
-    trigger.disabled = !next.click.enabled
+    trigger.disabled = preset.disabled || !next.click.enabled
     form.querySelector('pre').textContent = JSON.stringify(next,null,2)
   }
   function writeUrl() {
@@ -75,7 +75,7 @@ export function mountWaterControls(form, effect, trigger, reset) {
   function sync() {
     const disabled = !effect.available || matchMedia('(prefers-reduced-motion: reduce)').matches ||
       document.documentElement.getAttribute('data-sv-motion') === 'reduce'
-    trigger.hidden = disabled
+    trigger.disabled = disabled || !form.elements.namedItem('click.enabled').checked
     reset.disabled = preset.disabled = disabled
     for (const fieldset of form.querySelectorAll('fieldset')) fieldset.disabled = disabled
   }

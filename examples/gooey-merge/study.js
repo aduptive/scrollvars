@@ -1,3 +1,5 @@
+import { track } from '../../dist/index.js'
+
 const $ = selector => document.querySelector(selector)
 const motion = matchMedia('(prefers-reduced-motion: reduce)')
 const fusion = $('#fusion')
@@ -58,7 +60,7 @@ fusion.addEventListener('input', () => {
   cancelAnimationFrame(barFrame)
   drawBar(Number(fusion.value) / 100)
 })
-if (window.SV) SV.track($('.feature'), { view:false, once:true, onLive(live) { if (live) replay() } })
+track($('.feature'), { view:false, once:true, onLive(live) { if (live) replay() } })
 
 const field = $('.field')
 const drop = $('.drop')

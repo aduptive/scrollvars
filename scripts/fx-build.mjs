@@ -88,6 +88,9 @@ execFileSync(join(root, 'node_modules/.bin/esbuild'), [
   join(out, 'liquid-ripple.ts'), '--bundle', '--minify', '--format=esm',
   '--outfile=' + join(out, 'liquid-ripple.js'),
 ])
+for (const file of ['liquid-ripple.js', 'liquid-ripple.ts', rippleComponent.file]) {
+  copyFileSync(join(out, file), join(root, 'examples/liquid-type/ondas', file))
+}
 copyFileSync(join(root, 'styles/glass.css'), join(out, 'glass.css'))
 copyFileSync(join(root, 'styles.css'), join(out, 'sv.css'))
 

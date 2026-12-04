@@ -210,7 +210,7 @@ See the <a href="../fx/glass.html">interactive example</a> and <a href="https://
 <code>mountLiquidType(heading, { blur: true, refraction: true })</code> on a uniformly styled heading over a solid background.
 Toggle either option with <code>set()</code> and call <code>destroy()</code> on unmount.
 The <a href="https://github.com/aduptive/scrollvars/tree/v${VERSION}/examples/liquid-type">example and device test record</a> cover both modes.</p>
-<p>For a cursor wake or a click/tap wave, use the <a href="../fx/liquid-ripple.html">Liquid Type pointer recipe</a>. The gallery includes portable React and vanilla files for ScrollVars 1.22.1.</p>
+<p>For a cursor wake or a click/tap wave, use the <a href="../fx/liquid-ripple.html">Liquid Type pointer recipe</a>. Download the React, TypeScript or browser JavaScript example from the gallery, or copy it from <code>node_modules/scrollvars/examples/liquid-type/ondas/</code>.</p>
 <h3 id="gooey-merge">Gooey merge recipes</h3>
 <p>Join SVG circles with Bézier bridges for an indicator bar, overlay an SVG bridge on draggable HTML discs, or blur and threshold the alpha of an SVG particle group for a liquid orbit. The <a href="https://github.com/aduptive/scrollvars/tree/v${VERSION}/examples/gooey-merge">three runnable examples</a> share the same study page.</p>
 

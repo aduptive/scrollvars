@@ -665,10 +665,10 @@ export default function Hero() {
 
 ### CSS
 ```html
-<!-- Download liquid-ripple.ts alongside your app entry. Install scrollvars@1.22.1. -->
+<!-- Save liquid-ripple.js next to this HTML file. -->
 <h1 id="hero-title">Move the waters.</h1>
 <script type="module">
-import { mountLiquidRipple } from './liquid-ripple'
+import { mountLiquidRipple } from './liquid-ripple.js'
 const effect = mountLiquidRipple(document.querySelector('#hero-title'))
 // On unmount: effect.destroy()
 </script>

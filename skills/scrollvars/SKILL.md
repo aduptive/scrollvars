@@ -23,7 +23,7 @@ and browser support. Machine-readable index: https://scrollvars.dev/llms.txt.
 
 - Add the Liquid Type pointer-ripple gallery study and downloadable React and vanilla integrations compatible with 1.22.1. Choose ring, drop or stone impacts and layer configurable caustic light across the heading or its container. Four water presets and shareable settings are available in the gallery.
 
-- Document three gooey merge recipes in the package skill and agent guide. The repository includes runnable indicator bar, draggable HTML field and filtered SVG orbit studies.
+- Document three gooey merge recipes in the package skill and agent guide. The npm package includes runnable indicator bar, draggable HTML field and filtered SVG orbit studies.
 
 ## Mental model
 

@@ -1,4 +1,4 @@
-import { mountLiquidRipple } from '../../../demo/fx/liquid-ripple.js'
+import { mountLiquidRipple } from './liquid-ripple.js'
 import { onMotionChange, prefersReducedMotion } from '../../../dist/index.js'
 
 const stage = document.querySelector('main')
