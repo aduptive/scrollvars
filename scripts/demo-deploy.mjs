@@ -35,6 +35,7 @@ for (const alias of ALIASES) {
 
 // A fresh identifier prevents an old, otherwise healthy deployment passing.
 for (const alias of ALIASES) {
+  await new Promise((resolve) => setTimeout(resolve, 3100))
   try {
     // the alias can take a few seconds to point at the new deployment
     let res

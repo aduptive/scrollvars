@@ -55,6 +55,7 @@ const SURFACE = {
     'usePointer', 'useScenes', 'useSlider', 'useTrack',
   ],
   canvas: ['mountEffect'],
+  liquidType: ['mountLiquidType'],
   glass: ['mountGlass'],
   reactGlass: ['Glass'],
   debug: ['debug'],
@@ -64,6 +65,7 @@ test('public API surface is intact (breaking changes trip this on purpose)', asy
   const mods = {
     core: await import('../dist/index.js'),
     react: await import('../dist/react/index.js'),
+    liquidType: await import('scrollvars/recipes/liquid-type'),
     canvas: await import('../dist/canvas/index.js'),
     glass: await import('../dist/glass/index.js'),
     reactGlass: await import('../dist/react/glass.js'),

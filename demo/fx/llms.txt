@@ -645,6 +645,44 @@ export function GlassStudy({ nonce, ...material }: GlassMaterial & { nonce?: str
 
 ```
 
+## Liquid Type · Pointer ripples (liquid-ripple)
+
+Move through the letters to leave a wake. Click or tap to send a wave outwards.
+Category: Pointer
+Use for: A hero heading over a solid color, photo or video, with uniformly styled left-to-right text.
+Knobs: Choose a water preset or tune caustic light independently of hover and impact. Apply light to the letters or the background. Set the light color, brightness, cell size, speed, sharpness, turbulence and direction. Tune hover and click independently with radius (CSS pixels), strength (pixels), speed (multiplier) and duration (seconds). Pass motion in React or call effect.set({ click: { duration: 4 } }) in vanilla. In vanilla, pass a second element to extend the interactive area.
+Install: npx scrollvars add liquid-ripple
+Styles: included
+
+### Tailwind
+```html
+import { LiquidRipple } from './components/fx/LiquidRipple'
+
+export default function Hero() {
+  return <LiquidRipple as="h1" className="text-6xl font-black">Move the waters.</LiquidRipple>
+}
+```
+
+### CSS
+```html
+<!-- Save liquid-ripple.js next to this HTML file. -->
+<h1 id="hero-title">Move the waters.</h1>
+<script type="module">
+import { mountLiquidRipple } from './liquid-ripple.js'
+const effect = mountLiquidRipple(document.querySelector('#hero-title'))
+// On unmount: effect.destroy()
+</script>
+```
+
+### React
+```tsx
+import { LiquidRipple } from './components/fx/LiquidRipple'
+
+export default function Hero() {
+  return <LiquidRipple as="h1" className="hero-title">Move the waters.</LiquidRipple>
+}
+```
+
 ## Three.js scene on the pin (three-scene)
 
 A WebGL scene scrubbed by scroll. The canvas harness runs the lifecycle, Three renders.

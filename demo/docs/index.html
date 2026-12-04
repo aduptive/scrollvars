@@ -37,7 +37,7 @@
 </style>
 </head><body>
 <header><div><a href="../" style="text-decoration:none"><b style="color:var(--text)">ScrollVars</b></a> <span style="color:var(--muted)">/ docs</span></div>
-<div><span class="v">v1.22.1</span> &nbsp;·&nbsp; <a href="../">demo</a> · <a href="../fx/">fx</a> · <a href="../bench/">bench</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://github.com/aduptive/scrollvars">GitHub</a></div></header>
+<div><span class="v">v1.23.0</span> &nbsp;·&nbsp; <a href="../">demo</a> · <a href="../fx/">fx</a> · <a href="../bench/">bench</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://github.com/aduptive/scrollvars">GitHub</a></div></header>
 <main>
 <h1>The human reference</h1>
 <p class="lead">One rAF in, CSS variables out. This page is for people; AIs get
@@ -150,7 +150,16 @@ mapping becomes pure CSS.</p>
 <p class="grp">scrollvars/glass · scrollvars/react/glass</p>
 <p><code>mountGlass(canvas, options)</code> and the React <code>&lt;Glass&gt;</code> overlay refract a supplied scene texture.
 Import <code>scrollvars/styles/glass.css</code>. Supply <code>points</code> for a custom convex polygon.
-See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v1.22.1/docs/glass.md">Glass API guide</a>.</p>
+See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v1.23.0/docs/glass.md">Glass API guide</a>.</p>
+<h3 id="liquid-type">Liquid type</h3>
+<p>Import <code>mountLiquidType</code> from <code>scrollvars/recipes/liquid-type</code> and call
+<code>mountLiquidType(heading, { blur: true, refraction: true })</code> on a uniformly styled heading over a solid background.
+Toggle either option with <code>set()</code> and call <code>destroy()</code> on unmount.
+The <a href="https://github.com/aduptive/scrollvars/tree/v1.23.0/examples/liquid-type">example and device test record</a> cover both modes.</p>
+<p>For a cursor wake or a click/tap wave, use the <a href="../fx/liquid-ripple.html">Liquid Type pointer recipe</a>. Download the React, TypeScript or browser JavaScript example from the gallery, or copy it from <code>node_modules/scrollvars/examples/liquid-type/ondas/</code>.</p>
+<h3 id="gooey-merge">Gooey merge recipes</h3>
+<p>Join SVG circles with Bézier bridges for an indicator bar, overlay an SVG bridge on draggable HTML discs, or blur and threshold the alpha of an SVG particle group for a liquid orbit. The <a href="https://github.com/aduptive/scrollvars/tree/v1.23.0/examples/gooey-merge">three runnable examples</a> share the same study page.</p>
+
 <p class="grp">scrollvars/canvas · scrollvars/compat · scrollvars/debug</p>
 <p><code>mountEffect(canvas, effect)</code>. Lifecycle harness for ambient canvas scenes
 (DPR cap, delta-time loop, auto-pause offscreen/hidden, reduced-motion flag).
@@ -294,6 +303,24 @@ compat()   // once, before anything else</code></pre>
 
 <h2 id="changelog">Changelog</h2>
 
+
+<h3>1.23.0 (2026-12-04)</h3>
+
+<h4>Added</h4>
+
+<ul>
+<li>Apply liquid type to an existing HTML heading with the opt-in <code>scrollvars/recipes/liquid-type</code> import. Toggle progressive blur and refraction independently. Both use the same scroll driver and preserve the native heading.</li>
+</ul>
+
+<h4>Documentation and examples</h4>
+
+<ul>
+<li>Add the Liquid Type pointer-ripple gallery study and downloadable React and vanilla integrations compatible with 1.22.1. Choose ring, drop or stone impacts and layer configurable caustic light across the heading or its container. Four water presets and shareable settings are available in the gallery.</li>
+</ul>
+
+<ul>
+<li>Document three gooey merge recipes in the package skill and agent guide. The npm package includes runnable indicator bar, draggable HTML field and filtered SVG orbit studies.</li>
+</ul>
 
 <h3>1.22.1 (2026-11-19)</h3>
 

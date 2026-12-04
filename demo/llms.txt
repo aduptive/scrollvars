@@ -90,7 +90,7 @@ import 'scrollvars/styles/core.css'               // entrances, stagger, drift, 
 ```
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.22.1, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.23.0, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
@@ -122,6 +122,33 @@ aduptive/scrollvars` (the open agent skills convention, both scan a repo's
 `skills/<name>/SKILL.md`).
 
 ## Recipes
+
+### Liquid type
+
+Apply the optional recipe to an existing heading after it mounts. The heading can wrap naturally or use explicit `<br>` breaks. Use uniformly styled left-to-right text over a solid background.
+
+```js
+import { mountLiquidType } from 'scrollvars/recipes/liquid-type'
+
+const effect = mountLiquidType(document.querySelector('h1'), {
+  blur: true,
+  refraction: true,
+})
+```
+
+Refraction defaults to on and blur defaults to off. Call `effect.set({ refraction: false })` to leave only blur on. Each update preserves omitted options. Set both to false for native text. Call `effect.destroy()` on unmount. The recipe creates its decorative canvas, measures glyphs on content, font or size changes, and reuses cached textures during scroll. Reduced motion disables refraction. If WebGL is unavailable, the heading stays readable and `effect.available` is false. See `examples/liquid-type/` for the two controls and physical-device test record.
+
+For cursor and touch input, use the **liquid-ripple** gallery recipe. Its downloadable `LiquidRipple.tsx` and `liquid-ripple.ts` work with ScrollVars 1.22.1. Render `<LiquidRipple as="h1" className="hero-title">Your title</LiquidRipple>` or call `mountLiquidRipple(heading)` from the copied vanilla file. A tap/click emits a radial pulse, while mouse travel makes a short wake. Configure `hover` and `click` independently with `radius` (CSS pixels), `strength` (pixels of displacement), `speed` (multiplier), and `duration` (seconds). Pass the `motion` prop in React, or update a mounted vanilla effect with `effect.set({ click: { duration: 4 } })`. Caustics start disabled. Set `caustics.target` to `text` for highlights clipped to the moving glyphs or `background` for light on the surface. Each click/tap keeps its own wave age. The optional `caustics` group controls brightness, cell scale, drift, sharpness, turbulence, direction and light color. Choose `waterPresets.lagoon`, `.pool`, `.reflections` or `.rings`; each input and lighting layer has an independent `enabled` switch. `click.impact` accepts `ring`, `drop` or `stone`. The React `surfaceSelector` selects an enclosing element for stage-wide light. See `examples/liquid-type/ondas/` for the touch study.
+
+### Gooey merge recipes
+
+Use the three studies in `examples/gooey-merge/` as working references. The source files are available in the repository. Serve the repository root and open `/examples/gooey-merge/` to run all three.
+
+- **Indicator bar (SVG geometry).** Place three circles on one axis. From a single progress value, update their centers and radii. Join adjacent discs with a closed path made of two cubic Bézier curves whose handles follow the circle tangents. Draw the numbers and units in a separate group above the silhouette. The range input and the replay both call `drawBar(p)`. Start replay on first entry with `track(el, { view: false, once: true, onLive })` and draw the settled state for reduced motion.
+
+- **Magnetic field (HTML + SVG bridge).** Paint two circles as HTML divs and position a pointer-transparent SVG over the same box. Convert both centers and radii into viewBox units. Rotate a local bridge path onto the line between centers. Clear the path when one disc contains the other or the distance reaches the release threshold. Clamp inverse-cosine inputs near contact. The demo captures the active pointer and supports arrow keys. This geometry fixed the Safari rendering artifacts seen when filtering the HTML group.
+
+- **Liquid orbit (SVG filter).** Put the core and satellites in one SVG group. Filter that group with a local `feGaussianBlur` (7 viewBox units in the example), followed by `feColorMatrix` with the alpha row `0 0 0 20 -8` and identity RGB rows. Set the filter bounds to cover the visible orbit and use sRGB. Rotate the satellite arms and animate each dot’s distance from the core. Pause offscreen and in hidden tabs, honor reduced motion, and keep labels and the pause control outside the filter.
 
 **Entrance reveal (most common):** wrap the section, mark children.
 ```tsx

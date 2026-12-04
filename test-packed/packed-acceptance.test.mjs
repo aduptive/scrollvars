@@ -28,8 +28,11 @@ test('packed distribution keeps runtime and offline skill, with guides and histo
   for (const path of ['CHANGELOG.md', 'CONTRIBUTING.md', 'docs/', 'test/', 'src/', 'demo/']) {
     assert.equal(files.some(file => path.endsWith('/') ? file.startsWith(`package/${path}`) : file === `package/${path}`), false, path)
   }
-  for (const path of ['README.md', 'LICENSE', 'AGENTS.md', 'skills/scrollvars/SKILL.md', 'bin/scrollvars.mjs', 'dist/react/index.d.ts', 'styles/slider.css', 'dist/glass/index.js', 'dist/glass/index.d.ts', 'dist/react/glass.js', 'dist/react/glass.d.ts', 'styles/glass.css']) {
+  for (const path of ['README.md', 'LICENSE', 'AGENTS.md', 'skills/scrollvars/SKILL.md', 'bin/scrollvars.mjs', 'dist/react/index.d.ts', 'dist/recipes/liquid-type.js', 'dist/recipes/liquid-type.d.ts', 'styles/slider.css', 'dist/glass/index.js', 'dist/glass/index.d.ts', 'dist/react/glass.js', 'dist/react/glass.d.ts', 'styles/glass.css']) {
     assert(files.includes(`package/${path}`), path)
+  }
+  for (const path of ['liquid-type/index.html', 'liquid-type/ondas/index.html', 'liquid-type/ondas/liquid-ripple.js', 'liquid-type/ondas/liquid-ripple.ts', 'liquid-type/ondas/LiquidRipple.tsx', 'gooey-merge/index.html']) {
+    assert(files.includes(`package/examples/${path}`), path)
   }
   execFileSync(process.execPath, [join(consumer.dir, 'node_modules/scrollvars/bin/scrollvars.mjs'), 'skill'], { cwd: consumer.dir })
   for (const harness of ['.agents', '.claude']) {

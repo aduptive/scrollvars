@@ -13,6 +13,23 @@ WebGL refraction over an explicit scene texture, with semantic HTML underneath.
 Import `scrollvars/react/glass` or `scrollvars/glass` separately; existing imports
 do not load its renderer.
 
+## Water on text
+
+Open the [Liquid Ripple playground](https://scrollvars.dev/fx/liquid-ripple.html) to try hover, click and touch. Copy `liquid-ripple.js` from `node_modules/scrollvars/examples/liquid-type/ondas/` next to your HTML, then mount it on your heading:
+
+```html
+<h1>Move the waters.</h1>
+<script type="module">
+  import { mountLiquidRipple } from './liquid-ripple.js'
+  const water = mountLiquidRipple(document.querySelector('h1'))
+  // Optional highlights, restricted to the letters
+  water.set({ caustics: { enabled: true, target: 'text' } })
+  // Call water.destroy() when removing this heading.
+</script>
+```
+
+The same directory contains a runnable example, an editable TypeScript recipe and a React component. For the scroll-driven band with independent blur and refraction, see [Liquid Type](https://github.com/aduptive/scrollvars/tree/main/examples/liquid-type).
+
 ## Use it with your AI agent
 
 ```bash
@@ -34,7 +51,7 @@ Use the React example below in a React project, or the HTML example with a
 bundler such as Vite. Import the stylesheet once in your application entry.
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.22.1, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.23.0, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
