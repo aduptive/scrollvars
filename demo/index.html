@@ -9,14 +9,14 @@
 <meta name="description" content="Tiny scroll-driven animation engine: one rAF in, CSS variables out. 28 live patterns.">
 <meta property="og:title" content="ScrollVars: one rAF in, CSS variables out">
 <meta property="og:image" content="https://scrollvars.dev/media/og.png">
-<meta property="og:description" content="28 live scroll-animation patterns on a 5.7 KB driver. CSS-driven motion with explicit performance tradeoffs. Compare current CPU and frame measurements in the benchmark. View-source is the documentation.">
+<meta property="og:description" content="28 live scroll-animation patterns on a 5.8 KB driver. CSS-driven motion with explicit performance tradeoffs. Compare current CPU and frame measurements in the benchmark. View-source is the documentation.">
 <meta property="og:url" content="https://scrollvars.dev">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="ScrollVars: one rAF in, CSS variables out">
 <meta name="twitter:image" content="https://scrollvars.dev/media/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:description" content="28 live scroll-animation patterns on a 5.7 KB driver, ~3× smaller than gsap + ScrollTrigger. Run the benchmark yourself.">
+<meta name="twitter:description" content="28 live scroll-animation patterns on a 5.8 KB driver, ~3× smaller than gsap + ScrollTrigger. Run the benchmark yourself.">
 <style>
   /* ── deliberately single-theme: a dark stage is where scroll motion reads best ── */
   :root {
@@ -1920,7 +1920,7 @@ col.style.setProperty(<span class="s">'--tl'</span>, current)</code></pre>
         <div class="hcar-card"><span class="n0">1</span><div><h3>One listener</h3><p>The whole page shares a single passive scroll listener.</p></div></div>
         <div class="hcar-card"><span class="n0">1</span><div><h3>One rAF</h3><p>Every section updates in the same frame. Reads first, writes after.</p></div></div>
         <div class="hcar-card"><span class="n0">4</span><div><h3>Four vars</h3><p>--sv-view, --sv-t, --sv-pin, --sv-scene. Any CSS that reads them is a preset.</p></div></div>
-        <div class="hcar-card"><span class="n0">0</span><div><h3>Zero deps</h3><p>No GSAP, no framework in the hot path. Driver: 5.7 KB gzip.</p></div></div>
+        <div class="hcar-card"><span class="n0">0</span><div><h3>Zero deps</h3><p>No GSAP, no framework in the hot path. Driver: 5.8 KB gzip.</p></div></div>
         <div class="hcar-card"><span class="n0">∞</span><div><h3>Infinite presets</h3><p>Curtain, carousel, 3D, scrubbed video. It is all the same handful of numbers.</p></div></div>
       </div>
     </div>
@@ -2982,9 +2982,9 @@ the full API, recipes and performance rules, ready to ingest.
         <tr><td>framer-motion 11</td><td class="range">144 KB / 46.9 KB</td><td>+ React</td></tr>
         <tr><td>GSAP + ScrollTrigger</td><td class="range">114.7 KB / 45.2 KB</td><td></td></tr>
         <tr><td>Swiper 11 bundle</td><td class="range">151 KB / 42 KB</td><td>+ 18 KB CSS</td></tr>
-        <tr><td><b>ScrollVars. Everything</b></td><td class="range"><b>not tracked / 25.1 KB</b></td><td>core + slider + all presets CSS</td></tr>
-        <tr><td><b>ScrollVars. Typical page</b></td><td class="range"><b>~8.8 KB gz</b></td><td>track + styles/core.css (tree-shaken)</td></tr>
-        <tr><td><b>ScrollVars driver alone</b></td><td class="range"><b>15.9 KB / 5.7 KB</b></td><td></td></tr>
+        <tr><td><b>ScrollVars. Everything</b></td><td class="range"><b>not tracked / 25.2 KB</b></td><td>core + slider + all presets CSS</td></tr>
+        <tr><td><b>ScrollVars. Typical page</b></td><td class="range"><b>~9.0 KB gz</b></td><td>track + styles/core.css (tree-shaken)</td></tr>
+        <tr><td><b>ScrollVars driver alone</b></td><td class="range"><b>16.2 KB / 5.8 KB</b></td><td></td></tr>
       </tbody>
     </table>
 
@@ -3139,7 +3139,7 @@ the full API, recipes and performance rules, ready to ingest.
   <div class="foot">
     <div class="foot-brand">
       <a class="foot-word" href="#top"><span>--</span>scrollvars</a>
-      <p class="foot-stamp"><code>npm i scrollvars</code> · zero dependencies · driver 5.7 KB gzip · full core 14.5 KB · v1.23.0 · MIT · <a href="https://github.com/aduptive">aduptive</a></p>
+      <p class="foot-stamp"><code>npm i scrollvars</code> · zero dependencies · driver 5.8 KB gzip · full core 14.6 KB · v1.23.0 · MIT · <a href="https://github.com/aduptive">aduptive</a></p>
       <p class="foot-made">Made with lots of coffee and pão de queijo in BH, Brazil.</p>
     </div>
     <nav class="foot-links" aria-label="Footer">
@@ -3656,6 +3656,7 @@ var SV = (() => {
   function update() {
     raf = 0;
     const force = forceAll;
+    const resized = force || offsetsDirty;
     forceAll = false;
     if (offsetsDirty) {
       offsetsDirty = false;
@@ -3691,6 +3692,9 @@ var SV = (() => {
         } else {
           geo = { top: rect.top, bottom: rect.bottom, height: rect.height, vp: vh };
         }
+        if ((!entry.measured || resized) && strandedOnScreen(entry, geo, y))
+          entry.held = true;
+        entry.measured = true;
         const stageForFit = entry.fit?.parentElement;
         const fitTop = entry.fit && entry.fit.offsetParent === stageForFit ? entry.fit.offsetTop || 0 : 0;
         const overflow = !!entry.fit && !entry.flow && fitTop + Math.max(entry.fit.offsetHeight, entry.fit.scrollHeight) > (stageForFit?.clientHeight ?? Math.max(geo.vp - entry.pinOffset, 0)) + 1;
@@ -3930,18 +3934,32 @@ var SV = (() => {
     entry.el.classList.toggle("sv-live", entry.live);
     entry.el.style.setProperty?.("--sv-live", flag);
   }
+  function strandedOnScreen(entry, geo, pageY) {
+    if (geo.top >= geo.vp || geo.bottom <= 0)
+      return false;
+    const { root, enter = LIVE_ENTER, exit = LIVE_EXIT } = entry.opts;
+    const y = root ? root.scrollTop : pageY;
+    if (geo.bottom <= geo.vp * exit)
+      return !entry.measured || y <= 0;
+    return geo.top >= geo.vp * enter && y + geo.vp >= (root ?? document.documentElement).scrollHeight - 1;
+  }
   function apply(entry, geo, stageHeight) {
     const { opts } = entry;
     const enter = opts.enter ?? LIVE_ENTER;
     const exit = opts.exit ?? LIVE_EXIT;
-    const isLive = geo.top < geo.vp * enter && geo.bottom > geo.vp * exit || entry.live && !!opts.once;
+    const inBand = geo.top < geo.vp * enter && geo.bottom > geo.vp * exit;
+    if (inBand)
+      entry.held = false;
+    const held = entry.held === true && geo.top < geo.vp && geo.bottom > 0;
+    const view = () => reducedMotion2 || held ? 0 : computeView(geo, enter, exit);
+    const isLive = inBand || held || entry.live && !!opts.once;
     if (isLive !== entry.live) {
       entry.live = isLive;
       writeLive(entry);
       const settle = isLive && opts.once && !opts.travel && !opts.pin && !(opts.scenes && opts.scenes > 1) && !opts.onTravel && !opts.onPin && !opts.onScene;
       if (settle) {
         if (opts.view !== false)
-          setVar(entry, "--sv-view", reducedMotion2 ? 0 : computeView(geo, enter, exit));
+          setVar(entry, "--sv-view", view());
         if (entries.get(entry.el) === entry) {
           entries.delete(entry.el);
           unobserveIfUnneeded(entry.el);
@@ -3964,7 +3982,7 @@ var SV = (() => {
       writeLive(entry);
     }
     if (opts.view !== false) {
-      setVar(entry, "--sv-view", reducedMotion2 ? 0 : computeView(geo, enter, exit));
+      setVar(entry, "--sv-view", view());
     }
     if (opts.travel || opts.onTravel) {
       const t = computeTravel(geo);

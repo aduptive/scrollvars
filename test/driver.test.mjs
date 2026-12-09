@@ -2646,3 +2646,98 @@ test('driver: optional document consumer observation cannot abort entry updates'
   assert.ok(!el.hasAttribute('data-sv-off'))
   stop()
 })
+
+function pageEnvironment() {
+  const env = failureEnvironment(), on = {}
+  window.addEventListener = (type, fn) => (on[type] = fn)
+  return { on, pump() { on.scroll(); env.flush() } }
+}
+
+// The live band only lights between 75% and 25% of the viewport. Content the
+// window already shows outside it, with no scroll left to bring it in, used
+// to stay hidden for good (a page title above the 25% line).
+test('driver: content on screen at load, outside the band and unreachable by scroll, still lights', async () => {
+  const { pump } = pageEnvironment()
+  const { track, refresh } = await import('../dist/core/driver.js?live-at-load')
+  window.scrollY = 0
+  document.documentElement.scrollHeight = 3000
+  const title = makeElement(100)
+  place(title, 100) // bottom 200, above the 250 exit line
+  const below = makeElement(100)
+  place(below, 800) // under the 750 enter line, but the page can scroll
+  const log = []
+  const stops = [track(title, { onLive: (v) => log.push(v) }), track(below)]
+  pump()
+  assert.ok(title.classes.has('sv-live'), 'lit by the first frame')
+  assert.equal(title.vars['--sv-view'], '0.0000', 'the variable agrees with the class')
+  assert.ok(!below.classes.has('sv-live'), 'a peeking section still waits for the scroll')
+
+  window.scrollY = 150
+  place(title, -50)
+  pump()
+  assert.ok(title.classes.has('sv-live'), 'stays on while any of it shows')
+  window.scrollY = 300
+  place(title, -200)
+  pump()
+  assert.ok(!title.classes.has('sv-live'), 'off once it left the window')
+  window.scrollY = 0
+  place(title, 100)
+  pump()
+  assert.ok(title.classes.has('sv-live'), 'and back on at the top of the page')
+  assert.deepEqual(log, [true, false, true])
+  stops.forEach((stop) => stop())
+
+  // a page with no scroll left: nothing can ever lift it into the band
+  document.documentElement.scrollHeight = 1000
+  const footer = makeElement(100)
+  place(footer, 850)
+  const unFooter = track(footer, { once: true })
+  pump()
+  assert.ok(footer.classes.has('sv-live'))
+  unFooter()
+
+  // scroll-driven behavior is untouched: entering and leaving the band while
+  // scrolling keeps the 75% / 25% lines
+  document.documentElement.scrollHeight = 3000
+  const section = makeElement(100)
+  place(section, 1200)
+  const unSection = track(section)
+  pump()
+  window.scrollY = 400
+  place(section, 800)
+  pump()
+  assert.ok(!section.classes.has('sv-live'))
+  place(section, 500)
+  pump()
+  assert.ok(section.classes.has('sv-live'))
+  place(section, 100)
+  pump()
+  assert.ok(!section.classes.has('sv-live'))
+  refresh() // a mobile URL bar collapsing mid-scroll is a resize too
+  pump()
+  assert.ok(!section.classes.has('sv-live'), 'a resize mid-scroll does not relight it')
+  unSection()
+})
+
+test('driver: content a resize leaves on screen outside the band lights too', async () => {
+  const { pump, on } = pageEnvironment()
+  const { track } = await import('../dist/core/driver.js?live-at-resize')
+  window.scrollY = 0
+  document.documentElement.scrollHeight = 1000
+  window.innerHeight = 500
+  const title = makeElement(100)
+  place(title, 50) // bottom 150, under the 125 exit line: in the band
+  const footer = makeElement(100)
+  place(footer, 900) // below the window
+  const stops = [track(title), track(footer)]
+  pump()
+  assert.ok(title.classes.has('sv-live'))
+  assert.ok(!footer.classes.has('sv-live'))
+
+  window.innerHeight = 1000 // exit line 250, and the whole page now shows
+  on.resize()
+  pump()
+  assert.ok(title.classes.has('sv-live'), 'growing the window never blanks the top of the page')
+  assert.ok(footer.classes.has('sv-live'), 'content the resize revealed lights')
+  stops.forEach((stop) => stop())
+})
