@@ -2741,3 +2741,30 @@ test('driver: content a resize leaves on screen outside the band lights too', as
   assert.ok(footer.classes.has('sv-live'), 'content the resize revealed lights')
   stops.forEach((stop) => stop())
 })
+
+test('driver: an app shell whose inner scroller is not the root keeps the band while it scrolls', async () => {
+  const { pump } = pageEnvironment()
+  const { track, refresh } = await import('../dist/core/driver.js?live-in-shell')
+  document.documentElement.scrollHeight = 1000 // the page itself never scrolls
+  global.getComputedStyle = () => ({ getPropertyValue: () => '', position: 'static', overflowY: 'auto' })
+  const panel = makeElement(1000)
+  Object.assign(panel, { scrollTop: 0, clientHeight: 1000, scrollHeight: 3000 })
+  const item = makeElement(100), first = makeElement(100)
+  nest(panel, item)
+  nest(panel, first)
+  place(item, 800)
+  place(first, 400)
+  const stops = [track(item), track(first)]
+  pump()
+  assert.ok(!item.classes.has('sv-live'), 'the panel can still scroll it into the band')
+  panel.scrollTop = 300
+  place(item, 500)
+  place(first, 100) // scrolled past the exit line
+  pump()
+  assert.ok(item.classes.has('sv-live'))
+  assert.ok(!first.classes.has('sv-live'))
+  refresh()
+  pump()
+  assert.ok(!first.classes.has('sv-live'), 'a resize mid-scroll does not relight it')
+  stops.forEach((stop) => stop())
+})

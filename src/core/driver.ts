@@ -886,8 +886,18 @@ function strandedOnScreen(entry: Entry, geo: Geometry, pageY: number): boolean {
   const y = root ? root.scrollTop : pageY
   // After the first pass, only at the very start: a mobile URL bar collapsing
   // mid-scroll is a resize too, and must not relight what scrolled out.
-  if (geo.bottom <= geo.vp * exit) return !entry.measured || y <= 0
-  return geo.top >= geo.vp * enter && y + geo.vp >= (root ?? document.documentElement).scrollHeight - 1
+  const above = geo.bottom <= geo.vp * exit
+  if (above ? entry.measured && y > 0 :
+    geo.top < geo.vp * enter || !(y + geo.vp >= (root ?? document.documentElement).scrollHeight - 1)) return false
+  // An app shell scrolls an inner panel nobody passed as `root`, so the page
+  // itself always looks parked at both ends: ask the panels in between too.
+  for (let box = entry.el.parentElement; box && box !== document.body && box !== root; box = box.parentElement) {
+    if (above) {
+      if (entry.measured && box.scrollTop > 0) return false
+    } else if (box.scrollTop + box.clientHeight < box.scrollHeight - 1 &&
+      /auto|scroll/.test(getComputedStyle(box).overflowY)) return false
+  }
+  return true
 }
 
 function apply(entry: Entry, geo: Geometry, stageHeight?: number) {
