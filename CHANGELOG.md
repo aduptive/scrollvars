@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.23.1 (2026-12-10)
+
+First npm release to carry the 1.23.0 features (Liquid Type, gooey merge and water recipes); 1.23.0 was tagged but never reached npm.
+
+### Fixed
+
+- Light tracked content already on screen at load or after a resize when it sits outside the live band and scrolling cannot bring it in, such as a page title entirely above the 25% line. It used to stay at opacity 0. Content that enters by scrolling keeps the 75% / 25% lines.
+
 ## 1.23.0 (2026-12-04)
 
 ### Added

@@ -4,7 +4,7 @@ A demo usa a posição do mouse para deformar as letras perto do cursor. Um cliq
 
 ## Integração no Next.js
 
-1. Instale a versão da receita com `npm install scrollvars@1.23.0`.
+1. Instale a versão da receita com `npm install scrollvars@1.23.1`.
 2. Copie `node_modules/scrollvars/examples/liquid-type/ondas/LiquidRipple.tsx` para `components/fx/LiquidRipple.tsx`. O mesmo arquivo está disponível na [galeria](https://scrollvars.dev/fx/liquid-ripple.html).
 3. No componente de servidor do hero, aplique o mesmo nível de título e a mesma classe que o layout já usa.
 
