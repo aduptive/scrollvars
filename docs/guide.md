@@ -21,7 +21,7 @@
 ![scrollvars: words arriving one by one on scroll](https://scrollvars.dev/media/readme.gif)
 
 
-Tiny scroll-driven animation engine for the web: **one rAF loop in, CSS variables out.** Zero dependencies, React layer optional. Measured (JS min+gzip, CSS gzip as shipped): driver 5.7 KB, full core incl. the slider 14.5 KB, styles 10.6 KB for every preset or 3.1 KB for the core part. A typical page ships ~8.8 KB on the wire.
+Tiny scroll-driven animation engine for the web: **one rAF loop in, CSS variables out.** Zero dependencies, React layer optional. Measured (JS min+gzip, CSS gzip as shipped): driver 5.9 KB, full core incl. the slider 14.7 KB, styles 10.6 KB for every preset or 3.1 KB for the core part. A typical page ships ~9.0 KB on the wire.
 
 ## Why
 
@@ -191,17 +191,17 @@ Named imports for `track` / `track` + `scan`; other rows are complete module ent
 
 | you import | JS on the wire |
 | --- | --- |
-| `track` (the driver) | 5.7 KB |
-| `track` + `scan` (zero-wrapper mode) | 8.0 KB |
+| `track` (the driver) | 5.9 KB |
+| `track` + `scan` (zero-wrapper mode) | 8.3 KB |
 | `slider` | 5.3 KB |
 | `trackPointer` | 1.4 KB |
 | `mountEffect` (canvas) | 2.8 KB |
-| everything in `scrollvars` (the core entry) | 14.5 KB |
-| `scrollvars/react` (wrappers + kit, React external) | 20.7 KB |
+| everything in `scrollvars` (the core entry) | 14.7 KB |
+| `scrollvars/react` (wrappers + kit, React external) | 21.0 KB |
 <!-- sizes:end -->
 
 A typical page (reveals + stagger) ships `track` + `styles/core.css`:
-**~8.8 KB gzipped, total.**
+**~9.0 KB gzipped, total.**
 
 ## Mental model
 
@@ -440,7 +440,7 @@ Isolated consumer bundles of ScrollVars 1.23.0, esbuild 0.25.12, browser ESM/ES2
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
 | `usePointer` | 3965 | 1829 |
-| `ScrollVarsBoot` | 31208 | 10807 |
+| `ScrollVarsBoot` | 31811 | 11079 |
 | `Slider, Slide` | 21030 | 8320 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
@@ -800,7 +800,9 @@ box, inside the border, so `track()`'s pin math and `scrollToScene()`'s
 scroll target share one origin. `enter`/`exit` (fractions, defaults
 0.75/0.25) tune the live band per element. Also as `data-sv-enter="0.6"` /
 `data-sv-exit="0.2"` in zero-wrapper mode and as props on `<Track>`/
-`<Reveal>`. A `.sv-stage` pinned inside a root reads `--sv-stage-height`
+`<Reveal>`. Content already on screen at load or after a resize, but outside
+the band where no scroll can bring it in (a title at the very top of the
+page), counts as live while it shows. A `.sv-stage` pinned inside a root reads `--sv-stage-height`
 instead of the default `100vh`: set it to the root's own height.
 
 ## When to use what

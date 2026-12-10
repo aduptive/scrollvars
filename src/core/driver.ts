@@ -53,6 +53,11 @@ interface Entry {
    * their resting extremes. Entries with a custom root are never culled. */
   near: boolean
   live: boolean
+  /** Had its first geometry pass. */
+  measured?: boolean
+  /** On screen outside the band when the page loaded or was resized: live for
+   * as long as it shows, until it reaches the band (see strandedOnScreen). */
+  held?: boolean
   scene: number
   /** px the pinned stage sits below the viewport top (a sticky header): read once
    * from the stage's computed `--sv-pin-offset` (the tracked element's, when
@@ -515,6 +520,7 @@ function schedule() {
 function update() {
   raf = 0
   const force = forceAll
+  const resized = force || offsetsDirty
   forceAll = false
   if (offsetsDirty) {
     offsetsDirty = false
@@ -558,6 +564,9 @@ function update() {
       } else {
         geo = { top: rect.top, bottom: rect.bottom, height: rect.height, vp: vh }
       }
+      // Never on a plain scroll frame: only what load or a resize put on screen.
+      if ((!entry.measured || resized) && strandedOnScreen(entry, geo, y)) entry.held = true
+      entry.measured = true
       // the box's own height, or its content's when that is taller: a fixed
       // height on the fit box hid overflowing copy from this test (round 9).
       // Also its own offset inside the stage (padding-top, a heading above
@@ -867,14 +876,41 @@ function writeLive(entry: Entry) {
   entry.el.style.setProperty?.('--sv-live', flag)
 }
 
+/** On screen, but outside the live band where scrolling will not bring it in:
+ * above the exit line at the start of the scroll (or wherever the page was
+ * when it loaded), or below the enter line with no scroll left. The band alone
+ * would keep such content hidden for good. */
+function strandedOnScreen(entry: Entry, geo: Geometry, pageY: number): boolean {
+  if (geo.top >= geo.vp || geo.bottom <= 0) return false
+  const { root, enter = LIVE_ENTER, exit = LIVE_EXIT } = entry.opts
+  const y = root ? root.scrollTop : pageY
+  // After the first pass, only at the very start: a mobile URL bar collapsing
+  // mid-scroll is a resize too, and must not relight what scrolled out.
+  const above = geo.bottom <= geo.vp * exit
+  if (above ? entry.measured && y > 0 :
+    geo.top < geo.vp * enter || !(y + geo.vp >= (root ?? document.documentElement).scrollHeight - 1)) return false
+  // An app shell scrolls an inner panel nobody passed as `root`, so the page
+  // itself always looks parked at both ends: ask the panels in between too.
+  for (let box = entry.el.parentElement; box && box !== document.body && box !== root; box = box.parentElement) {
+    if (above) {
+      if (entry.measured && box.scrollTop > 0) return false
+    } else if (box.scrollTop + box.clientHeight < box.scrollHeight - 1 &&
+      /auto|scroll/.test(getComputedStyle(box).overflowY)) return false
+  }
+  return true
+}
+
 function apply(entry: Entry, geo: Geometry, stageHeight?: number) {
   const { opts } = entry
   const enter = opts.enter ?? LIVE_ENTER
   const exit = opts.exit ?? LIVE_EXIT
 
-  const isLive =
-    (geo.top < geo.vp * enter && geo.bottom > geo.vp * exit) ||
-    (entry.live && !!opts.once)
+  const inBand = geo.top < geo.vp * enter && geo.bottom > geo.vp * exit
+  if (inBand) entry.held = false
+  const held = entry.held === true && geo.top < geo.vp && geo.bottom > 0
+  // a held element is live, so its view clock rests at 0 like the band's
+  const view = () => (reducedMotion || held ? 0 : computeView(geo, enter, exit))
+  const isLive = inBand || held || (entry.live && !!opts.once)
   if (isLive !== entry.live) {
     entry.live = isLive
     writeLive(entry)
@@ -892,7 +928,7 @@ function apply(entry: Entry, geo: Geometry, stageHeight?: number) {
     if (settle) {
       // settle the outputs first: a child measured below the screen must not keep
       // --sv-view at -1 forever (sv-drift would stay invisible)
-      if (opts.view !== false) setVar(entry, '--sv-view', reducedMotion ? 0 : computeView(geo, enter, exit))
+      if (opts.view !== false) setVar(entry, '--sv-view', view())
       // release BEFORE onLive runs, and by identity: the callback is free to
       // track() the same element again, and a delete-by-element afterwards
       // would drop that replacement instead of this entry.
@@ -931,7 +967,7 @@ function apply(entry: Entry, geo: Geometry, stageHeight?: number) {
   }
 
   if (opts.view !== false) {
-    setVar(entry, '--sv-view', reducedMotion ? 0 : computeView(geo, enter, exit))
+    setVar(entry, '--sv-view', view())
   }
 
   if (opts.travel || opts.onTravel) {
