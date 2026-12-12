@@ -2615,10 +2615,13 @@ const SR: React.CSSProperties = { position: 'absolute', width: 1, height: 1, ove
 export function RotatingWords({
   words,
   interval = 2000,
+  pauseLabel = 'Pause rotation',
   className,
 }: {
   words: string[]
   interval?: number
+  /** Text of the pause toggle; pass your translation. */
+  pauseLabel?: string
   className?: string
 }) {
   const [index, setIndex] = React.useState(0)
@@ -2656,7 +2659,7 @@ export function RotatingWords({
       <span style={SR}>{words.join(', ')}</span>
       <button type="button" className="sv-words-pause" aria-pressed={paused}
         onClick={() => setPaused((p) => !p)}>
-        Pause rotation
+        {pauseLabel}
       </button>
     </>
   )

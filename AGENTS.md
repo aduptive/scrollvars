@@ -81,9 +81,9 @@ Isolated consumer bundles of ScrollVars 1.23.1, esbuild 0.25.12, browser ESM/ES2
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
-| `usePointer` | 3965 | 1829 |
-| `ScrollVarsBoot` | 31811 | 11079 |
-| `Slider, Slide` | 21030 | 8320 |
+| `usePointer` | 4285 | 1975 |
+| `ScrollVarsBoot` | 32135 | 11228 |
+| `Slider, Slide` | 21561 | 8544 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
 <!-- react-imports:end -->
@@ -226,6 +226,18 @@ feeds progress. Live recipes: fx/gsap-scrub, fx/three-scene.
 `--sv-count`), `sv-reading` (word spans lit across the pin: `--sv-count` on
 the container, `--sv-order` per span), `sv-counter` (scroll-driven integer via
 `@property` + `counter()`, set `--sv-max`; number renders as `::after`).
+
+**Translated kit texts (i18n):** the React kit has no fixed text. Wrap the
+app once with `<ScrollVarsLabels labels={{ slider: { prev: 'slide anterior',
+status: 'Slide {current} de {total}' }, marquee: { pause: 'Pausar animação' } }}>`
+(plain strings, so a server component can pass a CMS dictionary; nested
+providers merge), or pass `labels` to one `<Slider>`/`<Marquee>`. Slider keys:
+`name`, `carousel`, `slide`, `slideName`, `status`, `prev`, `next`, `goTo`,
+`play`, `pause`; `{current}` (1-based) and `{total}` are placeholders. English
+defaults. The `label` prop still names one carousel. Gallery recipes take their
+text as props (`pauseLabel` on RotatingWords). Contributors: user-facing text
+in `src/react/` lives only in `labels.ts`; `test/i18n.test.mjs` fails on a
+literal anywhere else.
 
 **Carousel / slider (do NOT add Swiper):** in React prefer the kit:
 `<Slider perView={{base:1.2, md:2.5, xl:4}} gap={16} arrows dots autoplay={5000}>`

@@ -51,7 +51,7 @@ const SURFACE = {
   ],
   react: [
     'Accordion', 'Item', 'Marquee', 'Modal', 'Parallax', 'Reveal', 'Scenes',
-    'ScrollVarsBoot', 'Slide', 'Slider', 'Split', 'Track', 'useCanvasEffect',
+    'ScrollVarsBoot', 'ScrollVarsLabels', 'Slide', 'Slider', 'Split', 'Track', 'useCanvasEffect',
     'usePointer', 'useScenes', 'useSlider', 'useTrack',
   ],
   canvas: ['mountEffect'],
