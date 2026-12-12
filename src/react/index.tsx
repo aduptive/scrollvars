@@ -16,7 +16,7 @@ import { slider } from '../core/slider.js'
 import { splitParts } from '../core/split.js'
 import { lifetime, reportFailure } from '../core/lifetime.js'
 import type { LabelOverrides, Labels, MarqueeLabels, SliderLabels } from './labels.js'
-import { DEFAULT_LABELS, formatLabel, mergeLabels } from './labels.js'
+import { DEFAULT_LABELS, formatLabel, mergeLabels, overlay } from './labels.js'
 
 export type { LabelOverrides, Labels, MarqueeLabels, SliderLabels }
 
@@ -908,7 +908,7 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
     })
     const uid = React.useId()
     const inherited = React.useContext(LabelsContext).slider
-    const text = React.useMemo(() => ({ ...inherited, ...overrides }), [inherited, overrides])
+    const text = React.useMemo(() => overlay(inherited, overrides), [inherited, overrides])
     // Internal navigation and pause updates must not recreate unchanged slides.
     const { slides, count } = React.useMemo(() => {
       const items = slideList(children)

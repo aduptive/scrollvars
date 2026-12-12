@@ -35,6 +35,11 @@ test('i18n: Slider and Marquee texts come from labels, provider and prop', async
   for (const text of ['aria-label="voltar"', 'aria-label="avançar"', 'aria-label="cases"', 'aria-label="1 de 1"', '>Parar</button>'])
     assert.ok(local.includes(text), text)
 
+  // a missing dictionary key (undefined) keeps the inherited text
+  const missing = renderToStaticMarkup(h(ScrollVarsLabels, { labels: { slider: { prev: undefined } } },
+    h(Slider, { arrows: true, labels: { next: undefined } }, h('div', null, 'a'))))
+  for (const text of ['aria-label="previous slide"', 'aria-label="next slide"']) assert.ok(missing.includes(text), text)
+
   // no provider: the English defaults stay, so existing pages do not change
   const plain = renderToStaticMarkup(h(Slider, { arrows: true }, h('div', null, 'a'), h('div', null, 'b')))
   for (const text of ['aria-label="carousel"', 'aria-label="previous slide"', 'Slide 1 of 2']) assert.ok(plain.includes(text), text)
@@ -54,6 +59,7 @@ test('i18n: no hard-coded user-facing text outside src/react/labels.ts', () => {
       /\b(?:aria-label|aria-roledescription|aria-valuetext|aria-placeholder|title|alt|placeholder)=["'][^"']*[A-Za-z]{2}/g,
       /['"](?:aria-label|aria-roledescription)['"]\s*\]?\s*[:?]{1,2}[^\n]*?['"`][A-Za-z]{2}[^'"`]*\s[^'"`]*['"`]/g,
       /`[^`\n]*(?<![\w-])[A-Za-z]{2,} [a-z]{2,}(?![\w-])[^`\n]*`/g,
+      /\b(?:aria-label|aria-roledescription|title|alt)=\{[^}\n]*['"`][A-Za-z]{2}/g,
       /\b(?:label|title)\s*=\s*'[A-Za-z]{2,}[^']*'/g,
       />[^\S\n]*[A-Za-z][A-Za-z ,.'!?-]{2,}[^\S\n]*<\//g,
     ]

@@ -53,11 +53,20 @@ export const DEFAULT_LABELS: Labels = {
   marquee: { pause: 'Pause animation' },
 }
 
+/** Overlay `over` on `base`, skipping undefined: a missing dictionary key
+ * keeps the inherited text instead of leaving a control without a name. */
+export function overlay<T extends object>(base: T, over?: Partial<T>): T {
+  if (!over) return base
+  const out = { ...base }
+  for (const key of Object.keys(over) as (keyof T)[]) if (over[key] != null) out[key] = over[key] as T[keyof T]
+  return out
+}
+
 export function mergeLabels(base: Labels, overrides?: LabelOverrides): Labels {
   if (!overrides) return base
   return {
-    slider: { ...base.slider, ...overrides.slider },
-    marquee: { ...base.marquee, ...overrides.marquee },
+    slider: overlay(base.slider, overrides.slider),
+    marquee: overlay(base.marquee, overrides.marquee),
   }
 }
 
