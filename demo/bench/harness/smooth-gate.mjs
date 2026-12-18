@@ -146,20 +146,57 @@ async function checkNative(page) {
   await page.mouse.move(450, 300)
   await page.mouse.wheel(0, 100)
   await page.waitForFunction(start => scrollY > start, y)
-  const keyboard = await page.evaluate(() => scrollY)
-  await page.keyboard.press('PageDown')
-  await page.waitForFunction(start => scrollY > start + 200, keyboard)
-  // PageDown can still have native frames pending after crossing 200 px.
-  // Finish that separate gesture before starting the anchor interruption.
-  await page.waitForFunction(async () => {
-    const y = scrollY
-    return await frame() === y && await frame() === y && await frame() === y
+  await page.evaluate(() => {
+    const start = scrollY
+    window.keyboardDone = false
+    // The native compositor can pause for several frames before its last delta.
+    document.addEventListener('scrollend', function settled() {
+      if (scrollY < start + 200) return
+      document.removeEventListener('scrollend', settled)
+      window.keyboardDone = true
+    })
   })
+  await page.keyboard.press('PageDown')
+  await page.waitForFunction(() => keyboardDone)
   assert.equal(await page.evaluate(() => { mount(); return line() }), true)
   await page.locator('a').click()
+  await checkDestination(page)
+}
+
+async function checkDestination(page) {
   await page.waitForFunction(() => location.hash === '#end' && document.querySelector('#end').getBoundingClientRect().top === 0)
-  await page.evaluate(async () => { await frame(); await frame(); await frame() })
-  assert.equal(await page.evaluate(() => document.querySelector('#end').getBoundingClientRect().top), 0)
+  const positions = await page.evaluate(async () => {
+    const samples = []
+    for (let i = 0; i < 5; i++) {
+      await frame()
+      samples.push(document.querySelector('#end').getBoundingClientRect().top)
+    }
+    return samples
+  })
+  assert.deepEqual(positions, [0, 0, 0, 0, 0])
+}
+
+async function checkAnchorDuringGlide(page) {
+  // Trigger the link at a known intermediate position. A remote click may
+  // otherwise land before the first write or after the glide has finished.
+  await page.evaluate(() => {
+    history.replaceState(null, '', 'about:blank')
+    scrollTo({ top: 0, behavior: 'instant' })
+    sv.smoothScroll({ lerp: 0.05 })
+  })
+  const result = await page.evaluate(async () => {
+    const taken = line(document.body, { deltaY: 40 })
+    for (let i = 0; i < 10 && scrollY === 0 && taken; i++) await frame()
+    const atClick = scrollY
+    const original = window.scrollTo
+    window.lateWrites = 0
+    window.scrollTo = (...args) => { window.lateWrites++; original(...args) }
+    document.querySelector('a').click()
+    return { taken, atClick }
+  })
+  assert.ok(result.taken && result.atClick > 0 && result.atClick < 640, JSON.stringify(result))
+  await checkDestination(page)
+  assert.equal(await page.evaluate(() => lateWrites), 0)
 }
 
 const engines = { chromium, firefox, webkit }
@@ -176,6 +213,7 @@ for (const name of process.env.BROWSERS?.split(',') ?? Object.keys(engines)) {
     await checkMotion(page)
     await checkPixels(page)
     await checkNative(page)
+    await checkAnchorDuringGlide(page)
     assert.deepEqual(errors, [])
     await checkPlayground(browser)
     console.log(name, browser.version(), 'smooth passed')
