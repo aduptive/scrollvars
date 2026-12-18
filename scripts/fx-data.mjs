@@ -859,10 +859,19 @@ useEffect(() => {
 <script>addEventListener('load', () => {
   let progress = 0
   let renderer, scene, camera, mesh
-  SVC.mountEffect(document.getElementById('fxthree'), {
+  const canvas = document.getElementById('fxthree')
+  const options = { alpha: true, antialias: true }
+  const context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options)
+  if (!context) {
+    const message = document.createElement('p')
+    message.textContent = 'This preview needs WebGL.'
+    document.getElementById('fxthree-outer').replaceChildren(message)
+    return
+  }
+  SVC.mountEffect(canvas, {
     context: null, // WebGL owns the canvas; the harness owns the lifecycle
     setup(fx) {
-      renderer = new THREE.WebGLRenderer({ canvas: fx.canvas, alpha: true, antialias: true })
+      renderer = new THREE.WebGLRenderer({ canvas: fx.canvas, context, ...options })
       scene = new THREE.Scene()
       camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
       mesh = new THREE.Mesh(
