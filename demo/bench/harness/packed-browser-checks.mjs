@@ -56,6 +56,27 @@ function visible(el) {
   })
 }
 
+// macOS WebKit uses Option+Tab to include links in keyboard traversal
+// with the default system settings. Check the browser on plain anchors first.
+const tabKeys = new WeakMap()
+async function tabForward(page) {
+  const browser = page.context().browser()
+  if (!tabKeys.has(browser)) {
+    let key = 'Tab'
+    if (process.platform === 'darwin' && browser.browserType().name() === 'webkit') {
+      const probe = await browser.newPage()
+      try {
+        await probe.setContent('<a href="#a">First</a><a href="#b">Second</a>')
+        await probe.locator('a').first().focus()
+        await probe.keyboard.press(key)
+        if (!await probe.locator('a').last().evaluate(el => el === document.activeElement)) key = 'Alt+Tab'
+      } finally { await probe.close() }
+    }
+    tabKeys.set(browser, key)
+  }
+  await page.keyboard.press(tabKeys.get(browser))
+}
+
 async function staticShots(page, selector, count = 3) {
   await page.waitForFunction(({ sel, count }) => {
     const shots = [...document.querySelectorAll(sel + ' .st-shot')]
@@ -71,7 +92,7 @@ async function staticShots(page, selector, count = 3) {
   await links.first().focus()
   assert(await links.first().evaluate(visible), 'first static shot focus is hidden')
   for (let i = 1; i < count; i++) {
-    await page.keyboard.press('Tab')
+    await tabForward(page)
     assert(await links.nth(i).evaluate(el => document.activeElement === el), 'Tab skipped static shot')
     assert(await links.nth(i).evaluate(visible), 'focused static shot not visible')
   }
@@ -256,7 +277,7 @@ async function keyboardPage(page) {
   assert(expected.length >= 8, `empty keyboard coverage: ${expected.length}`)
   await page.locator('#before').focus()
   for (let i = 0; i < expected.length; i++) {
-    if (i) await page.keyboard.press('Tab')
+    if (i) await tabForward(page)
     assert(await expected[i].evaluate(el => document.activeElement === el), `Tab missed control ${i}: ${await expected[i].textContent()}`)
     assert(await expected[i].evaluate(visible), `control ${i} is focused but clipped, covered or hidden`)
   }

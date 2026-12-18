@@ -456,6 +456,9 @@ try {
         const states = await page.evaluate(async p => {
           const el = document.getElementById('hcar-demo')
           scrollTo(0, scrollY + el.getBoundingClientRect().top + p * (el.offsetHeight - innerHeight))
+          // The HUD starts its 100 ms timer on scroll delivery, which may
+          // happen well after scrollTo on a slow renderer.
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           const states = []
           for (const enabled of [false, true]) {
             SV.setPageOutputs(enabled)
