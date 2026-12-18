@@ -13,6 +13,39 @@ WebGL refraction over an explicit scene texture, with semantic HTML underneath.
 Import `scrollvars/react/glass` or `scrollvars/glass` separately; existing imports
 do not load its renderer.
 
+## Optional wheel smoothing
+
+```js
+import { smoothScroll } from 'scrollvars/smooth'
+
+const stop = smoothScroll({ lerp: 0.35 })
+// Call stop() when the page unmounts.
+```
+
+Mount once in the browser. A later mount replaces the previous one. By default, each whole
+vertical line adds 16 CSS pixels to the real page position. A reversal starts
+from the visible position. The fraction covered per 1/60 second defaults to
+0.35 (range 0.01–1) and scales with elapsed time. No root or React import
+includes this module.
+
+For a longer glide, try `smoothScroll({ mode: 'always', lerp: 0.1 })`.
+This includes vertical pixels and fractional lines, even from a trackpad.
+Set `multiplier` (default 1) to scale distance or `lineHeight` (default 16)
+to change the conversion for lines. Both must be positive and finite.
+[Try all modes](https://scrollvars.dev/smooth/) on the same pinned scene.
+
+**Default mode (`discrete`).** Wheel events report units, not device identity.
+Pixel input stays native even at high speed, so many mice get no smoothing.
+A trackpad reporting whole lines can still be treated as a wheel. After an
+ambiguous event the whole stream stays native until a 200 ms gap. The first event
+can incur latency from the non-passive wheel listener. It is removed for the
+rest of a native burst and while motion is reduced.
+
+Nested vertical scrollers, zoom, modified input, locked pages and page snap
+stay native. Use `data-sv-native` on a custom widget or closed shadow host.
+Touch, keyboard, navigation and reduced motion interrupt a glide. Avoid running
+two page smoothers at once.
+
 ## Water on text
 
 Open the [Liquid Ripple playground](https://scrollvars.dev/fx/liquid-ripple.html) to try hover, click and touch. Copy `liquid-ripple.js` from `node_modules/scrollvars/examples/liquid-type/ondas/` next to your HTML, then mount it on your heading:
@@ -51,7 +84,7 @@ Use the React example below in a React project, or the HTML example with a
 bundler such as Vite. Import the stylesheet once in your application entry.
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.23.1, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.24.0, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |

@@ -40,6 +40,13 @@ test('packed distribution keeps runtime and offline skill, with guides and histo
   }
 })
 
+test('packed smooth entry resolves independently and is safe on the server', () => {
+  resolveConsumerImport(consumer.dir, 'scrollvars/smooth')
+  execFileSync(process.execPath, ['--input-type=module', '-e',
+    "import { smoothScroll } from 'scrollvars/smooth'; smoothScroll()()"], { cwd: consumer.dir })
+  assert.match(readFileSync(join(consumer.dir, 'node_modules/scrollvars/dist/smooth/index.d.ts'), 'utf8'), /lerp\?: number/)
+})
+
 test('packed Glass subpaths resolve and import independently', () => {
   for (const entry of ['scrollvars/glass', 'scrollvars/react/glass']) resolveConsumerImport(consumer.dir, entry)
   execFileSync(process.execPath, ['--input-type=module', '-e', "import { mountGlass } from 'scrollvars/glass'; import { Glass } from 'scrollvars/react/glass'; if (typeof mountGlass !== 'function' || !Glass) throw Error('missing Glass exports')"], { cwd: consumer.dir })

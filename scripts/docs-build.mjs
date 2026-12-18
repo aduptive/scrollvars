@@ -201,6 +201,15 @@ mapping becomes pure CSS.</p>
 <tr><td><code>&lt;Slider&gt; &lt;Slide&gt; &lt;Marquee&gt; &lt;Accordion&gt; &lt;Modal&gt;</code></td><td>the component kit (see the accessibility contract below).</td></tr>
 <tr><td><code>useTrack / useScenes / useSlider / usePointer / useCanvasEffect</code></td><td>hooks under the components.</td></tr>
 </table>
+<p class="grp" id="smooth">scrollvars/smooth</p>
+<p><code>const stop = smoothScroll({ lerp: 0.35 })</code> eases vertical whole-line wheel steps on the real page.
+The fraction per 60 Hz frame accepts 0.01 to 1. By default (<code>mode: 'discrete'</code>) pixel input stays native.
+For a longer glide including vertical trackpad pixels and fractional lines, try
+<code>smoothScroll({ mode: 'always', lerp: 0.1 })</code>. Positive <code>multiplier</code>
+(default 1) scales distance. Positive <code>lineHeight</code> (default 16) sets pixels per line.
+Diagonal gestures, nested scrollers,
+zoom and reduced motion stay native. Mark custom widgets with <code>data-sv-native</code>.
+Mount once and call <code>stop()</code> on unmount. <a href="../smooth/">Compare Native, Smooth and Lenis</a>.</p>
 <p class="grp">scrollvars/glass · scrollvars/react/glass</p>
 <p><code>mountGlass(canvas, options)</code> and the React <code>&lt;Glass&gt;</code> overlay refract a supplied scene texture.
 Import <code>scrollvars/styles/glass.css</code>. Supply <code>points</code> for a custom convex polygon.
