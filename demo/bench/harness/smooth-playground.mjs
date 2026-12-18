@@ -22,6 +22,8 @@ export async function checkPlayground(browser) {
     assert.equal(reference, false)
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 800 })
+      await page.waitForFunction(w => innerWidth === w, width)
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width)
     }
     for (const mode of ['always', 'native', 'discrete', 'lenis', 'always']) {
