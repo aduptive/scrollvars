@@ -84,3 +84,10 @@ test('React bundle: a bundled Slider still server renders its actual slides and 
   assert.match(html, /previous slide/)
   assert.match(html, /go to slide 2/)
 })
+
+test('wheel smoothing is absent from root and React imports unless explicitly selected', () => {
+  const entry = "export * from 'scrollvars'; export * from 'scrollvars/react'"
+  const hasSmooth = src => measureReactImports(root, src).inputs.some(path => path.includes('/smooth/'))
+  assert.equal(hasSmooth(entry), false)
+  assert.equal(hasSmooth(entry + "; export { smoothScroll } from 'scrollvars/smooth'"), true)
+})

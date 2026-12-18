@@ -315,6 +315,31 @@ async function enhancementFailures(browser, name) {
   }
 }
 
+async function checkUnavailableWebGL(browser, base) {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  try {
+    await page.route('**/three.min.js', route => route.fulfill({
+      contentType: 'text/javascript',
+      body: 'window.THREE = { WebGLRenderer: class { constructor() { throw Error("renderer without GL") } } }',
+    }))
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        if (kind.startsWith('webgl')) return null
+        return getContext.call(this, kind, ...args)
+      }
+    })
+    await page.goto(base + 'three-scene.html')
+    const section = page.locator('#fxthree-outer')
+    await section.scrollIntoViewIfNeeded()
+    assert.equal(await section.innerText(), 'This preview needs WebGL.')
+    assert.equal(await section.locator('canvas').count(), 0)
+    assert.deepEqual(errors, [])
+  } finally { await page.close() }
+}
+
 async function pin(page, selector, progress) {
   await page.locator(selector).evaluate((el, p) => {
     const stage = el.querySelector('.sv-stage')
@@ -329,6 +354,7 @@ try {
     const browser = await engine.launch()
     try {
       await enhancementFailures(browser, name)
+      await checkUnavailableWebGL(browser, base)
       // styles/scoped.css in every engine: it must never change what a page
       // renders, whether the engine registers the clocks (Chrome 85+, Safari
       // 16.4+, Firefox 128+, all behind @supports selector(:has(a))) or
@@ -430,6 +456,9 @@ try {
         const states = await page.evaluate(async p => {
           const el = document.getElementById('hcar-demo')
           scrollTo(0, scrollY + el.getBoundingClientRect().top + p * (el.offsetHeight - innerHeight))
+          // The HUD starts its 100 ms timer on scroll delivery, which may
+          // happen well after scrollTo on a slow renderer.
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
           const states = []
           for (const enabled of [false, true]) {
             SV.setPageOutputs(enabled)

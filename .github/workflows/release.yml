@@ -35,6 +35,7 @@ jobs:
       - run: npx --prefix demo/bench/harness playwright install --with-deps chromium firefox webkit
       - run: npm run test:nonce-hydration
       - run: npm run test:browsers
+      - run: node demo/bench/harness/smooth-gate.mjs
       - run: node demo/bench/harness/slider-loop-gate.mjs
       - run: xvfb-run -a node demo/bench/harness/glass-colors-gate.mjs
         env:

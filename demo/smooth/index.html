@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Altitude — ScrollVars Smooth playground</title>
+  <meta name="description" content="Compare native scrolling, ScrollVars Smooth and Lenis on the same illustrated mountain pass.">
+  <link rel="stylesheet" href="scene.css">
+  <script type="module" src="playground.js"></script>
+</head>
+<body>
+  <main id="top">
+    <section class="sky" aria-labelledby="title">
+      <header><a href="../">ScrollVars</a><span>Wheel study / 01</span><a href="#guide">How to test ↓</a></header>
+      <div class="type">
+        <p>Field notes from the high country</p>
+        <h1 id="title">Altitude</h1>
+      </div>
+      <div class="sun" aria-hidden="true"></div>
+      <div class="terrain far" aria-hidden="true"></div>
+      <div class="terrain near" aria-hidden="true"></div>
+    </section>
+    <section class="pass" aria-labelledby="summit">
+      <div class="stage">
+        <div class="contours" aria-hidden="true"></div>
+        <p>02 / The ascent</p>
+        <h2 id="summit">Above the<br><em>tree line.</em></h2>
+        <p>Reverse the wheel mid-climb.</p>
+      </div>
+    </section>
+    <section id="guide">
+      <p>03 / Field guide</p>
+      <h2>Feel the<br>difference.</h2>
+      <div class="notes">
+        <p>Scroll over the landscape with a mouse or trackpad. Switch modes at the same point. Lower lerp values give the glide a longer tail.</p>
+        <p><strong>Native</strong> leaves the wheel to your browser. <strong>Discrete</strong> only eases whole lines. Many mice send pixels, just like trackpads.</p>
+        <p><strong>Always</strong> also eases vertical pixels, including trackpad momentum. Diagonal gestures stay native. <strong>Lenis</strong> loads a separate reference on demand. Reduced motion keeps the page native.</p>
+        <a href="../docs/#smooth">Read the API</a> · <a href="#top">Back to the pass ↑</a>
+      </div>
+    </section>
+  </main>
+  <form hidden aria-label="Wheel settings" data-sv-native>
+    <label>Engine
+      <select id="mode">
+        <option value="native">Native</option>
+        <option value="discrete">Smooth · Discrete</option>
+        <option selected value="always">Smooth · Always</option>
+        <option value="lenis">Lenis 1.3.30</option>
+      </select>
+    </label>
+    <label>Lerp <output for="lerp">0.10</output>
+      <input id="lerp" type="range" min=".01" max="1" value=".10" step=".01">
+    </label>
+    <label>Distance <output for="distance">1.0×</output>
+      <input id="distance" type="range" min=".5" max="2" value="1" step=".1">
+    </label>
+    <div id="status" role="status">Scroll to test</div>
+  </form>
+</body>
+</html>

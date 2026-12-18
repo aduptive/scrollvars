@@ -1,8 +1,15 @@
 # Changelog
 
+## 1.24.0 (2026-12-18)
+
+### Added
+
+- Opt in to real page wheel easing with `smoothScroll` from `scrollvars/smooth`. Choose whole-line input or include vertical trackpad pixels with `mode: 'always'`. Adjust the time-compensated `lerp`, distance multiplier and pixels per line. Existing imports stay unchanged.
+- Compare native scrolling, the two Smooth modes and Lenis in the [Altitude playground](https://scrollvars.dev/smooth/). It includes parallax, a pinned section and live controls. The comparison loads Lenis separately on demand.
+
 ## 1.23.1 (2026-12-10)
 
-First npm release to carry the 1.23.0 features (Liquid Type, gooey merge and water recipes); 1.23.0 was tagged but never reached npm.
+The 1.23.0 and 1.23.1 tags did not reach npm. Their features and fixes are included in 1.24.0.
 
 ### Fixed
 

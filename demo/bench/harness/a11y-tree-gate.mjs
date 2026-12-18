@@ -398,7 +398,12 @@ export async function a11yTreeGate({ browser, check, base }) {
       // is what the driver itself listens for.
       let changed = false
       for (let i = 0; i < 100 && !changed; i++) {
-        await page3e.evaluate(() => window.scrollBy(0, 30))
+        // The driver consumes scroll on a frame. Fast protocol calls can
+        // otherwise issue the entire series before its first read.
+        await page3e.evaluate(async () => {
+          window.scrollBy(0, 30)
+          await new Promise(requestAnimationFrame)
+        })
         changed = await page3e.evaluate(() => document.querySelector('#scenes-section p')?.textContent.trim() !== 'Scene 1 of 3')
       }
       if (!changed) throw new Error('scrolling 3000px never moved the Scenes fixture off "Scene 1 of 3"')

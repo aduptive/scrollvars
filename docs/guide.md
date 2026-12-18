@@ -11,6 +11,7 @@
 - [Component kit](#the-component-kit-react)
 - [Slider](#slider-swiper-featherweight)
 - [Canvas](#canvas-effects-scrollvarscanvas)
+- [Optional wheel smoothing](#optional-wheel-smoothing)
 - [Liquid type](#liquid-type)
 - [Defaults](#defaults-the-tuned-knobs)
 - [Browser support](#browser-support)
@@ -435,7 +436,7 @@ export function ProductStory() {
 ## The component kit (React)
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.23.1, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.24.0, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
@@ -732,6 +733,36 @@ import { track } from 'scrollvars'
 
 const untrack = track(el, { scenes: 4, onScene: (i) => console.log('scene', i) })
 ```
+
+## Optional wheel smoothing
+
+Check for the `scrollvars/smooth` export (1.24.0 or later). Mount once on the client.
+In React, return the cleanup function from an effect, e.g.
+`useEffect(() => smoothScroll({ mode: 'always', lerp: 0.1 }), [])`.
+Keep the usual ScrollVars driver, native document and sticky layout. Never run
+another page smoother alongside it.
+
+```js
+import { smoothScroll } from 'scrollvars/smooth'
+
+const stop = smoothScroll({ mode: 'discrete', lerp: 0.35, multiplier: 1, lineHeight: 16 })
+// Call stop() on unmount. A new mount replaces the old one.
+```
+
+These are the defaults. Choose `discrete` for whole vertical wheel lines.
+Choose `always` with `lerp: 0.1` for a longer glide that also accepts vertical
+pixel and fractional line input, including trackpad momentum. The browser
+reports units, so a mouse may send pixels and a trackpad may send lines.
+A smaller `lerp` (0.01–1) eases more slowly. It is the fraction covered in
+1/60 second, adjusted for elapsed time. Positive `multiplier` scales distance,
+and positive `lineHeight` sets CSS pixels per line.
+
+Diagonal, modified and page-unit input stays native. A rejected burst stays
+native until a 200 ms gap. Mark custom scroll regions with `data-sv-native`.
+Touch, keyboard, navigation, external scrolling and reduced motion interrupt
+a glide. Test nested panels, zoom, first input latency and reversals on actual
+hardware. The first event can wait for a non-passive listener.
+[Compare modes and Lenis](https://scrollvars.dev/smooth/).
 
 ## Liquid type
 

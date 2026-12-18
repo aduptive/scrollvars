@@ -37,7 +37,7 @@
 </style>
 </head><body>
 <header><div><a href="../" style="text-decoration:none"><b style="color:var(--text)">ScrollVars</b></a> <span style="color:var(--muted)">/ docs</span></div>
-<div><span class="v">v1.23.1</span> &nbsp;·&nbsp; <a href="../">demo</a> · <a href="../fx/">fx</a> · <a href="../bench/">bench</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://github.com/aduptive/scrollvars">GitHub</a></div></header>
+<div><span class="v">v1.24.0</span> &nbsp;·&nbsp; <a href="../">demo</a> · <a href="../fx/">fx</a> · <a href="../bench/">bench</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://github.com/aduptive/scrollvars">GitHub</a></div></header>
 <main>
 <h1>The human reference</h1>
 <p class="lead">One rAF in, CSS variables out. This page is for people; AIs get
@@ -147,18 +147,27 @@ mapping becomes pure CSS.</p>
 <tr><td><code>&lt;Slider&gt; &lt;Slide&gt; &lt;Marquee&gt; &lt;Accordion&gt; &lt;Modal&gt;</code></td><td>the component kit (see the accessibility contract below).</td></tr>
 <tr><td><code>useTrack / useScenes / useSlider / usePointer / useCanvasEffect</code></td><td>hooks under the components.</td></tr>
 </table>
+<p class="grp" id="smooth">scrollvars/smooth</p>
+<p><code>const stop = smoothScroll({ lerp: 0.35 })</code> eases vertical whole-line wheel steps on the real page.
+The fraction per 60 Hz frame accepts 0.01 to 1. By default (<code>mode: 'discrete'</code>) pixel input stays native.
+For a longer glide including vertical trackpad pixels and fractional lines, try
+<code>smoothScroll({ mode: 'always', lerp: 0.1 })</code>. Positive <code>multiplier</code>
+(default 1) scales distance. Positive <code>lineHeight</code> (default 16) sets pixels per line.
+Diagonal gestures, nested scrollers,
+zoom and reduced motion stay native. Mark custom widgets with <code>data-sv-native</code>.
+Mount once and call <code>stop()</code> on unmount. <a href="../smooth/">Compare Native, Smooth and Lenis</a>.</p>
 <p class="grp">scrollvars/glass · scrollvars/react/glass</p>
 <p><code>mountGlass(canvas, options)</code> and the React <code>&lt;Glass&gt;</code> overlay refract a supplied scene texture.
 Import <code>scrollvars/styles/glass.css</code>. Supply <code>points</code> for a custom convex polygon.
-See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v1.23.1/docs/glass.md">Glass API guide</a>.</p>
+See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v1.24.0/docs/glass.md">Glass API guide</a>.</p>
 <h3 id="liquid-type">Liquid type</h3>
 <p>Import <code>mountLiquidType</code> from <code>scrollvars/recipes/liquid-type</code> and call
 <code>mountLiquidType(heading, { blur: true, refraction: true })</code> on a uniformly styled heading over a solid background.
 Toggle either option with <code>set()</code> and call <code>destroy()</code> on unmount.
-The <a href="https://github.com/aduptive/scrollvars/tree/v1.23.1/examples/liquid-type">example and device test record</a> cover both modes.</p>
+The <a href="https://github.com/aduptive/scrollvars/tree/v1.24.0/examples/liquid-type">example and device test record</a> cover both modes.</p>
 <p>For a cursor wake or a click/tap wave, use the <a href="../fx/liquid-ripple.html">Liquid Type pointer recipe</a>. Download the React, TypeScript or browser JavaScript example from the gallery, or copy it from <code>node_modules/scrollvars/examples/liquid-type/ondas/</code>.</p>
 <h3 id="gooey-merge">Gooey merge recipes</h3>
-<p>Join SVG circles with Bézier bridges for an indicator bar, overlay an SVG bridge on draggable HTML discs, or blur and threshold the alpha of an SVG particle group for a liquid orbit. The <a href="https://github.com/aduptive/scrollvars/tree/v1.23.1/examples/gooey-merge">three runnable examples</a> share the same study page.</p>
+<p>Join SVG circles with Bézier bridges for an indicator bar, overlay an SVG bridge on draggable HTML discs, or blur and threshold the alpha of an SVG particle group for a liquid orbit. The <a href="https://github.com/aduptive/scrollvars/tree/v1.24.0/examples/gooey-merge">three runnable examples</a> share the same study page.</p>
 
 <p class="grp">scrollvars/canvas · scrollvars/compat · scrollvars/debug</p>
 <p><code>mountEffect(canvas, effect)</code>. Lifecycle harness for ambient canvas scenes
@@ -304,9 +313,18 @@ compat()   // once, before anything else</code></pre>
 <h2 id="changelog">Changelog</h2>
 
 
+<h3>1.24.0 (2026-12-18)</h3>
+
+<h4>Added</h4>
+
+<ul>
+<li>Opt in to real page wheel easing with <code>smoothScroll</code> from <code>scrollvars/smooth</code>. Choose whole-line input or include vertical trackpad pixels with <code>mode: 'always'</code>. Adjust the time-compensated <code>lerp</code>, distance multiplier and pixels per line. Existing imports stay unchanged.</li>
+<li>Compare native scrolling, the two Smooth modes and Lenis in the [Altitude playground](https://scrollvars.dev/smooth/). It includes parallax, a pinned section and live controls. The comparison loads Lenis separately on demand.</li>
+</ul>
+
 <h3>1.23.1 (2026-12-10)</h3>
 
-First npm release to carry the 1.23.0 features (Liquid Type, gooey merge and water recipes); 1.23.0 was tagged but never reached npm.
+The 1.23.0 and 1.23.1 tags did not reach npm. Their features and fixes are included in 1.24.0.
 
 <h4>Fixed</h4>
 
