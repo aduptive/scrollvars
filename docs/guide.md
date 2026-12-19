@@ -198,7 +198,7 @@ Named imports for `track` / `track` + `scan`; other rows are complete module ent
 | `trackPointer` | 1.4 KB |
 | `mountEffect` (canvas) | 2.8 KB |
 | everything in `scrollvars` (the core entry) | 14.7 KB |
-| `scrollvars/react` (wrappers + kit, React external) | 21.0 KB |
+| `scrollvars/react` (wrappers + kit, React external) | 21.3 KB |
 <!-- sizes:end -->
 
 A typical page (reveals + stagger) ships `track` + `styles/core.css`:
@@ -440,9 +440,9 @@ Isolated consumer bundles of ScrollVars 1.24.0, esbuild 0.25.12, browser ESM/ES2
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
-| `usePointer` | 3965 | 1829 |
-| `ScrollVarsBoot` | 31811 | 11079 |
-| `Slider, Slide` | 21030 | 8320 |
+| `usePointer` | 4285 | 1975 |
+| `ScrollVarsBoot` | 32135 | 11227 |
+| `Slider, Slide` | 21661 | 8583 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
 <!-- react-imports:end -->
@@ -486,6 +486,38 @@ level up on the Slider shell, where React's `className` prop lands;
 `perView` adds the class for you automatically).
 Vars cascade, so every knob has a global default and a per-instance (or
 per-slide) override. Use `<Slider loop>` for cyclic slide navigation or `<Marquee>` for a continuously moving strip.
+
+## Translating the kit (i18n)
+
+Nothing in the React kit is written in a fixed language. Give the texts once
+for a subtree, from a server component if you like (the values are plain
+strings, so a CMS dictionary passes straight through):
+
+```tsx
+import { ScrollVarsLabels } from 'scrollvars/react'
+
+<ScrollVarsLabels labels={{
+  slider: {
+    name: 'carrossel', carousel: 'carrossel', slide: 'slide',
+    slideName: '{current} de {total}', status: 'Slide {current} de {total}',
+    prev: 'slide anterior', next: 'próximo slide', goTo: 'ir para o slide {current}',
+    play: 'retomar rotação', pause: 'pausar rotação',
+  },
+  marquee: { pause: 'Pausar animação' },
+}}>
+  {children}
+</ScrollVarsLabels>
+```
+
+Every key is optional; omitted keys keep the inherited text, and nested
+providers merge. One instance can override its own texts with
+`<Slider labels={{ prev: 'voltar' }}>` or `<Marquee labels={{ pause: 'Parar' }}>`.
+`{current}` is the 1-based slide number and `{total}` the slide count. The
+`label` prop still names a single carousel region. Without a provider the
+English defaults stay, so existing pages render exactly as before. A context
+provider rather than a global setter keeps concurrent server renders of
+different locales apart. Gallery recipes take their texts as props, for
+example `pauseLabel` on RotatingWords.
 
 ## Slider (Swiper, featherweight)
 

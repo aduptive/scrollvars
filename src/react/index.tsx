@@ -15,6 +15,27 @@ import type { SliderHandle, SliderOptions } from '../core/slider.js'
 import { slider } from '../core/slider.js'
 import { splitParts } from '../core/split.js'
 import { lifetime, reportFailure } from '../core/lifetime.js'
+import type { LabelOverrides, Labels, MarqueeLabels, SliderLabels } from './labels.js'
+import { DEFAULT_LABELS, formatLabel, mergeLabels, overlay } from './labels.js'
+
+export type { LabelOverrides, Labels, MarqueeLabels, SliderLabels }
+
+const LabelsContext = React.createContext<Labels>(DEFAULT_LABELS)
+
+export interface ScrollVarsLabelsProps {
+  /** Partial texts for every kit component below; nested providers merge. */
+  labels: LabelOverrides
+  children?: React.ReactNode
+}
+
+/** Translate the kit once for a subtree: plain strings, so a server
+ * component can pass texts straight from a CMS dictionary. Per-request,
+ * unlike a module-level setter, so concurrent locales never mix. */
+export const ScrollVarsLabels: React.FC<ScrollVarsLabelsProps> = ({ labels, children }) => {
+  const parent = React.useContext(LabelsContext)
+  const value = React.useMemo(() => mergeLabels(parent, labels), [parent, labels])
+  return <LabelsContext.Provider value={value}>{children}</LabelsContext.Provider>
+}
 
 /**
  * Zero-wrapper mode: drop one `<ScrollVarsBoot />` in the root layout and
@@ -817,8 +838,10 @@ export interface SliderComponentProps
    * keyboard focus, offscreen and hidden tab; renders a visible pause/resume
    * control (APG carousel pattern). */
   autoplay?: number
-  /** Accessible name for the carousel region. Default "carousel". */
+  /** Accessible name for the carousel region. Default `labels.name`. */
   label?: string
+  /** Texts for this instance, over any `<ScrollVarsLabels>` above it. */
+  labels?: Partial<SliderLabels>
   pauseIcon?: React.ReactNode
   playIcon?: React.ReactNode
   prevIcon?: React.ReactNode
@@ -852,7 +875,8 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
       arrows,
       dots,
       autoplay,
-      label = 'carousel',
+      label,
+      labels: overrides,
       pauseIcon,
       playIcon,
       prevIcon,
@@ -883,6 +907,8 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
       },
     })
     const uid = React.useId()
+    const inherited = React.useContext(LabelsContext).slider
+    const text = React.useMemo(() => overlay(inherited, overrides), [inherited, overrides])
     // Internal navigation and pause updates must not recreate unchanged slides.
     const { slides, count } = React.useMemo(() => {
       const items = slideList(children)
@@ -893,12 +919,12 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
         position += 1
         return React.cloneElement(child, {
           role: (child.props.role as string) ?? 'group',
-          'aria-roledescription': child.props['aria-roledescription'] ?? 'slide',
-          'aria-label': child.props['aria-label'] ?? `${position} of ${count}`,
+          'aria-roledescription': child.props['aria-roledescription'] ?? text.slide,
+          'aria-label': child.props['aria-label'] ?? formatLabel(text.slideName, { current: position, total: count }),
         })
       })
       return { slides, count }
-    }, [children])
+    }, [children, text.slide, text.slideName])
 
     React.useImperativeHandle(
       apiRef,
@@ -1091,8 +1117,8 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
       <div
         ref={shellRef}
         role="region"
-        aria-roledescription="carousel"
-        aria-label={label}
+        aria-roledescription={text.carousel}
+        aria-label={label ?? text.name}
         className={className ? `sv-slider-shell ${className}` : 'sv-slider-shell'}
         data-sv-uid={uid}
         style={{ ...style, ...styleVars } as React.CSSProperties}
@@ -1120,7 +1146,7 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
           <button
             type="button"
             className="sv-pause"
-            aria-label={paused ? 'start slide rotation' : 'stop slide rotation'}
+            aria-label={paused ? text.play : text.pause}
             onPointerDown={() => { pointerPause.current = !paused }}
             onPointerCancel={() => { pointerPause.current = undefined }}
             onClick={() => {
@@ -1149,14 +1175,14 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
           // every few seconds with no way to stop it.
         }
         <span role="status" aria-live={rotating ? 'off' : 'polite'} aria-atomic="true" style={SR_ONLY}>
-          {count > 0 ? `Slide ${active + 1} of ${count}` : ''}
+          {count > 0 ? formatLabel(text.status, { current: active + 1, total: count }) : ''}
         </span>
         {arrows && (
           <>
             <button
               type="button"
               className={`sv-arrow sv-arrow-prev${navigation & 1 ? '' : ' sv-disabled'}`}
-              aria-label="previous slide"
+              aria-label={text.prev}
               aria-disabled={!(navigation & 1)}
               onClick={() => { if (handle.current?.state().canPrev) prev() }}
             >
@@ -1165,7 +1191,7 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
             <button
               type="button"
               className={`sv-arrow sv-arrow-next${navigation & 2 ? '' : ' sv-disabled'}`}
-              aria-label="next slide"
+              aria-label={text.next}
               aria-disabled={!(navigation & 2)}
               onClick={() => { if (handle.current?.state().canNext) next() }}
             >
@@ -1180,7 +1206,7 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
                 <button
                   key={i}
                   type="button"
-                  aria-label={`go to slide ${i + 1}`}
+                  aria-label={formatLabel(text.goTo, { current: i + 1, total: count })}
                   aria-current={i === active ? 'true' : undefined}
                   aria-disabled={i === active}
                   onClick={() => { if (i !== active) goTo(i) }}
@@ -1193,7 +1219,7 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
                   key={i}
                   type="button"
                   className={i === active ? 'sv-dot on' : 'sv-dot'}
-                  aria-label={`go to slide ${i + 1}`}
+                  aria-label={formatLabel(text.goTo, { current: i + 1, total: count })}
                   aria-current={i === active ? 'true' : undefined}
                   aria-disabled={i === active}
                   onClick={() => { if (i !== active) goTo(i) }}
@@ -1223,13 +1249,17 @@ export const Slide: React.FC<SlideProps> = ({ span, style, ...rest }) => (
 export interface MarqueeProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Seconds for one full loop (default 30). */
   speed?: number
+  /** Texts for this instance, over any `<ScrollVarsLabels>` above it. */
+  labels?: Partial<MarqueeLabels>
   children: React.ReactNode
 }
 
 /** Infinite strip (logos, taglines): two copies of the children on a CSS
  * animation. Includes a keyboard pause toggle; pauses on hover/focus and
  * stops under prefers-reduced-motion. Static until its toggle driver attaches. */
-export const Marquee: React.FC<MarqueeProps> = ({ speed, style, className, children, ...rest }) => {
+export const Marquee: React.FC<MarqueeProps> = ({ speed, labels, style, className, children, ...rest }) => {
+  const inherited = React.useContext(LabelsContext).marquee
+  const pauseText = labels?.pause ?? inherited.pause
   const ref = useAttachedRef<HTMLDivElement>((node) => toggles(node), [])
   return (
   <div
@@ -1247,7 +1277,7 @@ export const Marquee: React.FC<MarqueeProps> = ({ speed, style, className, child
       </span>
     </div>
     <button type="button" className="sv-marquee-pause" aria-pressed="false"
-      data-sv-toggle="sv-paused" data-sv-target=".sv-marquee-track">Pause animation</button>
+      data-sv-toggle="sv-paused" data-sv-target=".sv-marquee-track">{pauseText}</button>
   </div>
   )
 }
