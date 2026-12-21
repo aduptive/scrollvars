@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.24.1 (2026-12-21)
+
+The 1.24.0 tag passed every release check but did not reach npm: the registry required a one-time password. 1.24.1 ships the same library and publishes it from CI through npm Trusted Publishing.
+
+### Changed
+
+- The release workflow authenticates to npm with GitHub OIDC (Trusted Publishing) instead of a long-lived token, and publishes with provenance. Tests still run on Node 20; the publish step uses Node 24 with npm 11.5.1 or newer. No library code changed.
+
 ## 1.24.0 (2026-12-18)
 
 ### Added

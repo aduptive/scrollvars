@@ -37,7 +37,7 @@
 </style>
 </head><body>
 <header><div><a href="../" style="text-decoration:none"><b style="color:var(--text)">ScrollVars</b></a> <span style="color:var(--muted)">/ docs</span></div>
-<div><span class="v">v1.24.0</span> &nbsp;·&nbsp; <a href="../">demo</a> · <a href="../fx/">fx</a> · <a href="../bench/">bench</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://github.com/aduptive/scrollvars">GitHub</a></div></header>
+<div><span class="v">v1.24.1</span> &nbsp;·&nbsp; <a href="../">demo</a> · <a href="../fx/">fx</a> · <a href="../bench/">bench</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://github.com/aduptive/scrollvars">GitHub</a></div></header>
 <main>
 <h1>The human reference</h1>
 <p class="lead">One rAF in, CSS variables out. This page is for people; AIs get
@@ -159,15 +159,15 @@ Mount once and call <code>stop()</code> on unmount. <a href="../smooth/">Compare
 <p class="grp">scrollvars/glass · scrollvars/react/glass</p>
 <p><code>mountGlass(canvas, options)</code> and the React <code>&lt;Glass&gt;</code> overlay refract a supplied scene texture.
 Import <code>scrollvars/styles/glass.css</code>. Supply <code>points</code> for a custom convex polygon.
-See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v1.24.0/docs/glass.md">Glass API guide</a>.</p>
+See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v1.24.1/docs/glass.md">Glass API guide</a>.</p>
 <h3 id="liquid-type">Liquid type</h3>
 <p>Import <code>mountLiquidType</code> from <code>scrollvars/recipes/liquid-type</code> and call
 <code>mountLiquidType(heading, { blur: true, refraction: true })</code> on a uniformly styled heading over a solid background.
 Toggle either option with <code>set()</code> and call <code>destroy()</code> on unmount.
-The <a href="https://github.com/aduptive/scrollvars/tree/v1.24.0/examples/liquid-type">example and device test record</a> cover both modes.</p>
+The <a href="https://github.com/aduptive/scrollvars/tree/v1.24.1/examples/liquid-type">example and device test record</a> cover both modes.</p>
 <p>For a cursor wake or a click/tap wave, use the <a href="../fx/liquid-ripple.html">Liquid Type pointer recipe</a>. Download the React, TypeScript or browser JavaScript example from the gallery, or copy it from <code>node_modules/scrollvars/examples/liquid-type/ondas/</code>.</p>
 <h3 id="gooey-merge">Gooey merge recipes</h3>
-<p>Join SVG circles with Bézier bridges for an indicator bar, overlay an SVG bridge on draggable HTML discs, or blur and threshold the alpha of an SVG particle group for a liquid orbit. The <a href="https://github.com/aduptive/scrollvars/tree/v1.24.0/examples/gooey-merge">three runnable examples</a> share the same study page.</p>
+<p>Join SVG circles with Bézier bridges for an indicator bar, overlay an SVG bridge on draggable HTML discs, or blur and threshold the alpha of an SVG particle group for a liquid orbit. The <a href="https://github.com/aduptive/scrollvars/tree/v1.24.1/examples/gooey-merge">three runnable examples</a> share the same study page.</p>
 
 <p class="grp">scrollvars/canvas · scrollvars/compat · scrollvars/debug</p>
 <p><code>mountEffect(canvas, effect)</code>. Lifecycle harness for ambient canvas scenes
@@ -312,6 +312,16 @@ compat()   // once, before anything else</code></pre>
 
 <h2 id="changelog">Changelog</h2>
 
+
+<h3>1.24.1 (2026-12-21)</h3>
+
+The 1.24.0 tag passed every release check but did not reach npm: the registry required a one-time password. 1.24.1 ships the same library and publishes it from CI through npm Trusted Publishing.
+
+<h4>Changed</h4>
+
+<ul>
+<li>The release workflow authenticates to npm with GitHub OIDC (Trusted Publishing) instead of a long-lived token, and publishes with provenance. Tests still run on Node 20; the publish step uses Node 24 with npm 11.5.1 or newer. No library code changed.</li>
+</ul>
 
 <h3>1.24.0 (2026-12-18)</h3>
 
