@@ -52,3 +52,29 @@ test('SVG recipe attempts every cleanup when the input release throws', () => {
     assert.doesNotThrow(destroy)
   } finally { e.restore() }
 })
+
+test('SVG recipe releases a connection whose attachment destroyed or paused the scene', () => {
+  const e = env()
+  let reduced = false, motion, releases = 0, connects = 0, destroy
+  try {
+    // the attachment's own release callback destroys the scene
+    destroy = mountScene(e.section, { paint: () => {}, reduced: () => reduced, onMotion: fn => { motion = fn; return () => {} },
+      connect: () => { connects++; destroy(); return () => { releases++ } } })
+    e.activate()
+    assert.equal(releases, 1, 'stale connection released at once')
+    assert.equal(e.attrs.size, 0); assert.equal(e.events.size, 0)
+  } finally { e.restore() }
+  const f = env()
+  releases = 0; connects = 0
+  try {
+    // a synchronous switch to reduced motion during attachment
+    destroy = mountScene(f.section, { paint: () => {}, reduced: () => reduced, onMotion: fn => { motion = fn; return () => {} },
+      connect: () => { if (++connects === 1) { reduced = true; motion() } return () => { releases++ } } })
+    f.activate()
+    assert.equal(releases, 1); assert.equal(f.attrs.size, 0)
+    reduced = false; motion()
+    assert.equal(connects, 2, 'resumes once motion is allowed again'); assert.ok(f.attrs.has('data-running'))
+    destroy()
+    assert.equal(releases, 2)
+  } finally { f.restore() }
+})

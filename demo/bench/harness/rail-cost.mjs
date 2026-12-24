@@ -24,7 +24,7 @@ for (const mode of modes) {
 }
 const preset = readFileSync(join(root, 'styles/pin.css'), 'utf8')
 const preview = EFFECTS.find(e => e.slug === 'horizontal-rail').preview
-const sheet = `body{margin:0;background:#14211a;color:white;font:18px system-ui}header,footer{height:110vh}main{width:80%;margin:auto}.fxouter{position:relative;margin:18px 0}.fxsticky{background:#14211a;border:1px solid #ffffff30;border-radius:16px}.fxcard{width:150px;height:110px;flex:0 0 auto;border-radius:12px;border:1px solid #ffffff30;display:grid;place-items:center;position:relative}.detail{position:absolute;width:2px;height:2px;background:#ddce96}.sv-on .fxouter{height:240vh}[data-sv-off].fxouter,[data-sv-flow].fxouter{height:auto!important}@media(prefers-reduced-motion:reduce){.sv-on .fxouter{height:auto}}:where([data-sv-motion="reduce"]) .fxouter{height:auto}`
+const sheet = `body{margin:0;background:#14211a;color:white;font:18px system-ui}header,footer{height:110vh}main{width:80%;margin:auto}.fxouter{position:relative;margin:18px 0}.fxsticky{background:#14211a;border:1px solid #ffffff30;border-radius:16px}.fxcard{width:150px;height:110px;flex:0 0 auto;border-radius:12px;border:1px solid #ffffff30;display:grid;place-items:center;position:relative}.detail{position:absolute;width:2px;height:2px;background:#ddce96}.sv-on .fxouter{height:240vh}[data-sv-off].fxouter,[data-sv-flow].fxouter{height:auto!important}@media(prefers-reduced-motion:reduce){.sv-on .fxouter{height:auto}}[data-sv-motion="reduce"].sv-on .fxouter{height:auto}`
 const server = createServer((req, res) => {
   const u = new URL(req.url, 'http://localhost'), mode = u.searchParams.get('mode') || 'css'
   if (!modes.includes(mode)) { res.writeHead(400);res.end();return }
@@ -67,6 +67,9 @@ try {
           await page.evaluate(()=>document.documentElement.setAttribute('data-sv-motion','reduce'))
           await page.waitForTimeout(100)
           assert.equal(await page.locator('.sv-rail').evaluate(el=>getComputedStyle(el).translate),'none')
+          // the wrapper returns to its content: no pin-length scroll space left behind
+          const slack = await page.locator('.fxouter').evaluate(el=>el.offsetHeight-el.querySelector('.sv-stage').offsetHeight)
+          assert.ok(slack < 2, `reduced-motion wrapper keeps ${slack}px of pin space`)
           await page.evaluate(()=>document.documentElement.removeAttribute('data-sv-motion'))
           await page.waitForTimeout(100);compare(expected,await sample(page))
           await page.setViewportSize({width:width===1280?900:420,height:700})

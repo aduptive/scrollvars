@@ -17,12 +17,18 @@ export function mountScene(section, { connect, paint, reduced, onMotion }) {
     if (stop) return
     const token = ++generation
     section.setAttribute('data-running', '')
+    let release
     try {
-      stop = connect(t => { if (!disposed && token === generation) paint(t) })
+      release = connect(t => { if (!disposed && token === generation) paint(t) })
     } catch (error) {
       try { destroy() } catch { /* preserve attachment failure */ }
       throw error
     }
+    // connect() can call back synchronously (a replaced tracker's release, a
+    // motion change): if that destroyed or paused this scene, the new
+    // connection is already stale, so release it instead of keeping it.
+    if (disposed || token !== generation) release?.()
+    else stop = release
   }
   const destroy = () => {
     if (disposed) return
