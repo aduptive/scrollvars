@@ -441,7 +441,7 @@ Isolated consumer bundles of ScrollVars 1.23.1, esbuild 0.25.12, browser ESM/ES2
 | --- | ---: | ---: |
 | `usePointer` | 3965 | 1829 |
 | `ScrollVarsBoot` | 31811 | 11079 |
-| `Slider, Slide` | 21709 | 8615 |
+| `Slider, Slide` | 21769 | 8619 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
 <!-- react-imports:end -->
@@ -515,7 +515,10 @@ providers merge. One instance can override its own texts with
 `slideName`, `status` and `goTo` fill `{current}` (the 1-based slide number)
 and `{total}` (the slide count); the other keys are used as written. The
 `label` prop still names a single carousel region. Without a provider the
-English defaults stay, so existing pages render exactly as before. A context
+English defaults stay, so existing pages render exactly as before, with one
+deliberate exception: a blank `label`, slide `aria-label` or
+`aria-roledescription` now falls back to the default instead of leaving an
+empty name. A context
 provider rather than a global setter keeps concurrent server renders of
 different locales apart. Gallery recipes are copied source: replace their
 sample copy in your copy. Their controls take text as props, for example

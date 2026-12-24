@@ -44,10 +44,11 @@ test('i18n: Slider and Marquee texts come from labels, provider and prop', async
   // a blank translation counts as missing too: no control without a name
   const empty = renderToStaticMarkup(h(ScrollVarsLabels, { labels: { slider: { goTo: '', prev: '  ' }, marquee: { pause: ' ' } } },
     h(Slider, { arrows: true, dots: true, label: '', labels: { next: '' } }, h('div', null, 'a'), h('div', null, 'b')),
-    h(Marquee, null, 'logo')))
-  for (const text of ['aria-label="go to slide 2"', 'aria-label="previous slide"', 'aria-label="next slide"',
+    h(Marquee, null, 'logo'), h(Marquee, { labels: { pause: '' } }, 'logo'),
+    h(Slider, null, h('div', { 'aria-label': ' ', 'aria-roledescription': '' }, 'c'))))
+  for (const text of ['aria-label="go to slide 2"', 'aria-label="1 of 1"', 'aria-roledescription="slide"', 'aria-label="previous slide"', 'aria-label="next slide"',
     'aria-label="carousel"', '>Pause animation</button>']) assert.ok(empty.includes(text), text)
-  assert.doesNotMatch(empty, /aria-label="\s*"/)
+  assert.doesNotMatch(empty, /aria-label="\s*"|aria-roledescription="\s*"|sv-marquee-pause"[^>]*>\s*<\/button>/)
 
   // no provider: the English defaults stay, so existing pages do not change
   const plain = renderToStaticMarkup(h(Slider, { arrows: true }, h('div', null, 'a'), h('div', null, 'b')))
@@ -78,9 +79,20 @@ test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
     "<i title={p.t || 'Close'} />": 'Close',
     "<b aria-label={`${p.n} of ${p.total}`} />": '  of  ',
   }
-  for (const [jsx, text] of Object.entries(caught)) assert.deepEqual(scan(`export const A = (p) => ${jsx}`), [text], jsx)
+  Object.assign(caught, {
+    "<button>{p.paused ? 'Play' : 'Pause'}</button>": ['Play', 'Pause'],
+    "<button>{p.label ?? 'Close'}</button>": 'Close',
+    '<b>Close.</b>': 'Close.',
+  })
+  for (const [jsx, text] of Object.entries(caught)) assert.deepEqual(scan(`export const A = (p) => ${jsx}`), [text].flat(), jsx)
   assert.deepEqual(scan("export const f = (c) => ({ 'aria-roledescription': c.props['aria-roledescription'] ?? 'slide' })", 'f.ts'), ['slide'])
+  assert.deepEqual(scan("export const f = (el) => el.setAttribute('aria-label', 'Close')", 'f.ts'), ['Close'])
+  // a regex holding a quote does not hide the text after it
+  assert.deepEqual(scan('const r = /"/\nexport const A = () => <b>Hello world</b>'), ['Hello world'])
   // markup, developer messages and texts from labels pass
+  assert.deepEqual(scan(`export const A = (p) => <b className="slide active" role="button group" data-a="on off"
+    aria-label={p.labels[p.paused ? 'play' : 'pause']}>{p.by === 'word' ? p.a : p.b}</b>
+export const f = (el) => el.querySelector('button span')`), [])
   assert.deepEqual(scan(`'use client'
 export const A = (p) => <div className="sv-a sv-b" data-x="y" aria-hidden="true" aria-label={p.labels.next}>{p.children}</div>
 export const f = () => { console.error('scrollvars: this went wrong'); throw new Error('bad thing happened') }`), [])

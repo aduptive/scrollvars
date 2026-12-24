@@ -919,8 +919,10 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
         position += 1
         return React.cloneElement(child, {
           role: (child.props.role as string) ?? 'group',
-          'aria-roledescription': child.props['aria-roledescription'] ?? text.slide,
-          'aria-label': child.props['aria-label'] ?? formatLabel(text.slideName, { current: position, total: count }),
+          'aria-roledescription': blank(child.props['aria-roledescription']) ? text.slide : child.props['aria-roledescription'],
+          'aria-label': blank(child.props['aria-label'])
+            ? formatLabel(text.slideName, { current: position, total: count })
+            : child.props['aria-label'],
         })
       })
       return { slides, count }
@@ -1259,7 +1261,7 @@ export interface MarqueeProps extends React.HTMLAttributes<HTMLDivElement> {
  * stops under prefers-reduced-motion. Static until its toggle driver attaches. */
 export const Marquee: React.FC<MarqueeProps> = ({ speed, labels, style, className, children, ...rest }) => {
   const inherited = React.useContext(LabelsContext).marquee
-  const pauseText = labels?.pause ?? inherited.pause
+  const pauseText = overlay(inherited, labels).pause
   const ref = useAttachedRef<HTMLDivElement>((node) => toggles(node), [])
   return (
   <div
