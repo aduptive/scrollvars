@@ -97,6 +97,9 @@ test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
     "<ScrollVarsLabels labels={{ marquee: { pause: 'Stop' } }}>{p.c}</ScrollVarsLabels>": 'Stop',
     "<button>{p.items.map((item) => item.paused ? 'Play' : 'Pause')}</button>": ['Play', 'Pause'],
     '<Tip content="Copy" closeText="Close" />': ['Copy', 'Close'],
+    "<Slider labels={{ name: 'Featured projects' }} dots renderDot={(i) => i ? 'Last' : 'First'} />": ['Featured projects', 'Last', 'First'],
+    "<ScrollVarsLabels labels={{ slider: { name: 'Top picks' } }} />": 'Top picks',
+    '<input type="submit" defaultValue="Search" />': 'Search',
   })
   for (const [jsx, text] of Object.entries(caught)) assert.deepEqual(scan(`export const A = (p) => ${jsx}`), [text].flat(), jsx)
   assert.deepEqual(scan("export const f = (c) => ({ 'aria-roledescription': c.props['aria-roledescription'] ?? 'slide' })", 'f.ts'), ['slide'])
@@ -117,7 +120,8 @@ export const C = (p) => <b aria-labelledby="id1 id2" aria-label={p.labels?.[p.pa
   title={\`\${p.dir === 'rtl' ? p.labels.next : p.labels.prev} (\${p.count})\`}>
   {splitParts(p.word, 'char').map((c) => <i key={c}>{c}</i>)}</b>
 export const D = (p) => <><button aria-label={['rtl', 'auto'].includes(p.dir) ? p.labels.next : p.labels.prev}
-  type="submit" value="next" /><input type="hidden" value="next" />
+  type="submit" value="next" /><input type="hidden" value="next slide" name="field name" aria-errormessage="error-id" />
+  <button>{['rtl', 'auto'].includes(p.dir) && p.labels.next}</button>
   <img srcSet="a.jpg 1x, b.jpg 2x" sizes="(min-width: 640px) 50vw" alt={p.alt} /></>
 export const q = (ref) => ref.current?.querySelector('button, a[href]')
 export const g = (el) => { el.style.transition = 'opacity 0.3s ease'; el.className = 'sv-a sv-b' }
