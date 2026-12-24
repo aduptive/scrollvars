@@ -249,8 +249,8 @@ providers merge), or pass `labels` to one `<Slider>`/`<Marquee>`. Slider keys:
 `play`, `pause`; `slideName`, `status` and `goTo` fill `{current}` (1-based)
 and `{total}`, other keys are used as written. English defaults; a blank or
 missing key keeps the inherited text. The `label` prop still names one carousel.
-Gallery recipes are copied source: replace their sample copy in your copy;
-their controls take text as props (`pauseLabel` on RotatingWords). Contributors: user-facing text
+Gallery recipes are copied source: replace their sample copy, link texts
+included, in your copy; RotatingWords takes its pause control text as `pauseLabel`. Contributors: user-facing text
 in `src/react/` lives only in `labels.ts`; `test/i18n.test.mjs` fails on a
 literal anywhere else.
 

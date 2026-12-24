@@ -9,9 +9,9 @@ import { transformSync } from 'esbuild'
 // Attributes whose value a person or a screen reader receives.
 const NAMED = /^(?:aria-label|aria-roledescription|aria-valuetext|aria-placeholder|aria-description|title|alt|placeholder|label)$/
 // Attributes that hold markup tokens, never text for a person.
-const MARKUP = /^(?:className|class|role|style|id|type|rel|key|href|src|htmlFor|data-[\w-]+|aria-(?:hidden|live|pressed|expanded|controls|current|atomic|haspopup))$/
+const MARKUP = /^(?:className|class|role|style|id|type|rel|key|href|src|htmlFor|__html|data-[\w-]+|aria-(?:hidden|live|pressed|expanded|controls|current|atomic|haspopup))$/
 // Calls whose string arguments are for developers or the DOM, not the page.
-const NOT_TEXT = /(?:console\.\w+|reportFailure|reportError|Error|querySelector(?:All)?|matches|closest|getElementById|setProperty|getPropertyValue|removeProperty|addEventListener|removeEventListener|matchMedia|toggle|contains|add|remove)$/
+const NOT_TEXT = /(?:\bconsole\.\w+|\breportFailure|\breportError|\bError|\.querySelector(?:All)?|\.matches|\.closest|\.getElementById|\.setProperty|\.getPropertyValue|\.removeProperty|\.(?:add|remove)EventListener|\bmatchMedia|classList\.(?:add|remove|toggle|contains))$/
 
 // A regex literal can only start where an operand is expected.
 const REGEX_START = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\breturn|\btypeof|\bcase|\bin|\bof)\s*$/
@@ -32,7 +32,7 @@ function literals(js) {
         text += ' '
         while (j < js.length && depth) {
           const ch = js[j]
-          if (ch === '"' || ch === "'" || ch === '`') { j = read(j, false); continue }
+          if (ch === '"' || ch === "'" || ch === '`') { j = read(j, record); continue }
           if (ch === '{') depth++
           else if (ch === '}') depth--
           j++
@@ -63,10 +63,12 @@ function literals(js) {
   return out
 }
 
-// Natural language: two plain words in a row, or any non-ASCII letter.
+// Natural language anywhere: words separated by spaces, or a non-ASCII letter.
+// A string with braces, semicolons or `=` is code or CSS (an inline script,
+// a media query); in a JSX child or an accessible name it is still caught.
 const prose = (s) => /[^\x00-\x7F]/u.test(s) && /\p{L}/u.test(s)
-  || /(?:^|\s)[A-Za-z]{2,}[.,!?:]?\s+[A-Za-z]{2,}[.,!?:]?(?=\s|$)/.test(s)
-const word = (s) => /^\s*\p{L}{2,}[.,!?:…]?\s*$/u.test(s)
+  || !/[{};=]/.test(s) && /\p{L}[.,!?:;'’")]*\s+[('"‘]*\p{L}/u.test(s)
+const lettered = (s) => /\p{L}/u.test(s)
 
 export function scan(source, file = 'input.tsx') {
   const js = transformSync(source, {
@@ -100,10 +102,27 @@ export function scan(source, file = 'input.tsx') {
     return end
   }
   const isKey = (l) => /[{,]$/.test(code.slice(0, l.start)) && code[l.end] === ':'
-  const indexed = (l) => enclosing(l.start).ch === '['
+  // obj['key'] is a lookup; ['a', 'b'] after an operator is an array of values
+  const indexed = (l) => {
+    const e = enclosing(l.start)
+    return e.ch === '[' && /[\w$)\]]$/.test(code.slice(0, e.at))
+  }
+  // dir === 'rtl', case 'x':, typeof v === 'string': compared, never shown
+  const compared = (l) => /(?:[=!]==?|\bcase)$/.test(code.slice(Math.max(0, l.start - 5), l.start))
+    || /^[=!]==?/.test(code.slice(l.end, l.end + 3))
+  // inside a JSX child: climb grouping parens, arrays and template
+  // interpolations up to createElement(tag, props, ...children)
+  const inChild = (l) => {
+    let e = enclosing(l.start)
+    while (e.at > 0 && (e.ch === '[' || e.ch === '(' && /(?:^|[^\w$\])])$/.test(code.slice(0, e.at)) || e.ch === '{' && code[e.at - 1] === '$')) {
+      e = enclosing(e.at)
+    }
+    return e.ch === '(' && /createElement$/.test(e.callee) && e.arg >= 2
+  }
 
   const offenders = new Set()
   const markup = new Set()
+  const flag = (l) => { if (lettered(l.text) && !indexed(l) && !isKey(l) && !compared(l)) offenders.add(l.text) }
   // object keys: named attributes flag every lettered literal in their value,
   // markup attributes exempt theirs from the prose check
   for (const key of code.matchAll(/[{,]\s*(?:("_*")|([A-Za-z_$][\w$]*))\s*:/g)) {
@@ -112,25 +131,23 @@ export function scan(source, file = 'input.tsx') {
     const end = valueEnd(at)
     const inside = lits.filter((l) => l.start >= at && l.end <= end)
     if (MARKUP.test(name)) for (const l of inside) markup.add(l)
-    else if (NAMED.test(name)) for (const l of inside) if (/\p{L}/u.test(l.text) && !indexed(l) && !isKey(l)) offenders.add(l.text)
+    else if (NAMED.test(name)) inside.forEach(flag)
   }
-  // el.setAttribute('aria-label', 'Close')
+  // el.setAttribute('aria-label', …) and el.textContent = …
   for (const call of code.matchAll(/setAttribute\(("_*"),/g)) {
     const name = lits.find((l) => l.start === call.index + 13)
-    const value = lits.find((l) => l.start > name.end && l.end <= valueEnd(name.end + 1) + 1)
-    if (NAMED.test(name.text) && value && /\p{L}/u.test(value.text)) offenders.add(value.text)
+    if (NAMED.test(name.text)) lits.filter((l) => l.start > name.end && l.end <= valueEnd(name.end + 1)).forEach(flag)
+  }
+  for (const set of code.matchAll(/\.(?:textContent|innerText|innerHTML)=/g)) {
+    const at = set.index + set[0].length
+    lits.filter((l) => l.start >= at && l.end <= valueEnd(at)).forEach(flag)
   }
   for (const lit of lits) {
     if (lit.start === 0 && code[lit.end] === ';') continue // "use client"
-    if (markup.has(lit) || isKey(lit) || indexed(lit)) continue
+    if (markup.has(lit) || isKey(lit) || indexed(lit) || compared(lit)) continue
     const around = enclosing(lit.start)
     if (around.ch === '(' && NOT_TEXT.test(around.callee)) continue
-    if (prose(lit.text)) { offenders.add(lit.text); continue }
-    // one word as a JSX child, directly or as a branch: {a ? 'Play' : 'Pause'}, {x ?? 'Close'}
-    const before = code.slice(Math.max(0, lit.start - 2), lit.start)
-    const after = code.slice(lit.end, lit.end + 2)
-    if (word(lit.text) && around.ch === '(' && /createElement$/.test(around.callee) && around.arg >= 2
-      && /(?:[,(?:]|\|\||\?\?|&&)$/.test(before) && /^(?:[,):]|\|\||\?\?)/.test(after)) offenders.add(lit.text)
+    if (prose(lit.text) || inChild(lit)) flag(lit)
   }
   return [...offenders]
 }

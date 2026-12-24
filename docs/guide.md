@@ -521,8 +521,8 @@ deliberate exception: a blank `label`, slide `aria-label` or
 empty name. A context
 provider rather than a global setter keeps concurrent server renders of
 different locales apart. Gallery recipes are copied source: replace their
-sample copy in your copy. Their controls take text as props, for example
-`pauseLabel` on RotatingWords.
+sample copy, link texts included (CaseStudyRail's "Explore all projects"), in
+your copy. RotatingWords takes its pause control text as `pauseLabel`.
 
 ## Slider (Swiper, featherweight)
 

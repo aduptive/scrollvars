@@ -83,15 +83,23 @@ test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
     "<button>{p.paused ? 'Play' : 'Pause'}</button>": ['Play', 'Pause'],
     "<button>{p.label ?? 'Close'}</button>": 'Close',
     '<b>Close.</b>': 'Close.',
+    '<button>Pick a slide</button>': 'Pick a slide',
+    "<button>{p.label ?? (p.paused ? 'Play' : 'Pause')}</button>": ['Play', 'Pause'],
+    "<button aria-label={['Play', 'Pause'][p.index]} />": ['Play', 'Pause'],
+    "<button aria-label={`${p.paused ? 'Play' : 'Pause'}`} />": ['Play', 'Pause'],
   })
   for (const [jsx, text] of Object.entries(caught)) assert.deepEqual(scan(`export const A = (p) => ${jsx}`), [text].flat(), jsx)
   assert.deepEqual(scan("export const f = (c) => ({ 'aria-roledescription': c.props['aria-roledescription'] ?? 'slide' })", 'f.ts'), ['slide'])
-  assert.deepEqual(scan("export const f = (el) => el.setAttribute('aria-label', 'Close')", 'f.ts'), ['Close'])
+  assert.deepEqual(scan("export const f = (el, x) => el.setAttribute('aria-label', x ? 'Open' : 'Close')", 'f.ts'), ['Open', 'Close'])
+  assert.deepEqual(scan("export const f = (el) => { el.textContent = 'Close all' }", 'f.ts'), ['Close all'])
+  assert.deepEqual(scan("export const f = () => announceError('Something went wrong')", 'f.ts'), ['Something went wrong'])
   // a regex holding a quote does not hide the text after it
   assert.deepEqual(scan('const r = /"/\nexport const A = () => <b>Hello world</b>'), ['Hello world'])
   // markup, developer messages and texts from labels pass
   assert.deepEqual(scan(`export const A = (p) => <b className="slide active" role="button group" data-a="on off"
     aria-label={p.labels[p.paused ? 'play' : 'pause']}>{p.by === 'word' ? p.a : p.b}</b>
+export const B = (p) => <i aria-label={p.dir === 'rtl' ? p.labels.next : p.labels.prev}
+  dangerouslySetInnerHTML={{ __html: '(function(){ var a = 1; })()' }} />
 export const f = (el) => el.querySelector('button span')`), [])
   assert.deepEqual(scan(`'use client'
 export const A = (p) => <div className="sv-a sv-b" data-x="y" aria-hidden="true" aria-label={p.labels.next}>{p.children}</div>
