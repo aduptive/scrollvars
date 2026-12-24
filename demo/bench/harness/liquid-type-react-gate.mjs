@@ -6,20 +6,34 @@ import { chromium, webkit } from 'playwright'
 const script = buildSync({
   stdin: {
     contents: `
-      import { createElement as h } from 'react'
-      import { createRoot } from 'react-dom/client'
+      import { createElement as h, Suspense, lazy } from 'react'
+      import { createRoot, hydrateRoot } from 'react-dom/client'
+      import { renderToString } from 'react-dom/server.browser'
       import { flushSync } from 'react-dom'
       import { LiquidType } from 'scrollvars/react/liquid-type'
+      const title = () => h('h2', null, 'Alpha', h('br'), 'Beta')
       export function render(container, props) {
         const root = createRoot(container)
         const update = next => flushSync(() => root.render(h(LiquidType, next.wrapper, h('h2', { key: next.key }, next.text))))
         update(props)
         return { update, unmount: () => flushSync(() => root.unmount()) }
-      }`,
+      }
+      // Server markup for a finished boundary; the client hydrates it with a lazy heading
+      // that resolves later, so the wrapper commits while the boundary is still dehydrated.
+      export function hydrateDelayed(container, errors, delay) {
+        container.innerHTML = renderToString(h(LiquidType, null, h(Suspense, { fallback: null }, h(title))))
+        const Late = lazy(() => new Promise(resolve => setTimeout(() => resolve({ default: title }), delay)))
+        hydrateRoot(container, h(LiquidType, null, h(Suspense, { fallback: null }, h(Late))), {
+          onRecoverableError: error => errors.push(String(error && error.message || error)),
+        })
+      }
+      export { createRoot, h, LiquidType, flushSync }`,
     resolveDir: process.cwd(),
   },
   bundle: true, format: 'iife', globalName: 'Liquid', write: false,
   define: { 'process.env.NODE_ENV': '"production"' },
+  // REACT_DIR=node_modules/.cache/react18/node_modules runs the same checks on React 18.
+  ...(process.env.REACT_DIR ? { alias: Object.fromEntries(['react', 'react-dom'].map(name => [name, process.env.REACT_DIR + '/' + name])) } : {}),
 }).outputFiles[0].text
 
 const engines = process.env.LIQUID_ENGINES ? process.env.LIQUID_ENGINES.split(',') : ['chromium', 'webkit']
@@ -29,41 +43,87 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
     ...(engine === webkit && process.env.WEBKIT ? { executablePath: process.env.WEBKIT } : {}),
   })
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage({ viewport: { width: 800, height: 720 } })
     const errors = []
     page.on('pageerror', error => errors.push(error.message))
     await page.setContent(`
-      <div class="panel" style="height:300px;overflow:auto;margin-top:2000px">
+      <div class="panel" style="height:300px;overflow:auto;margin-top:100px;border-top:7px solid">
         <div style="height:600px"></div><div id="app"></div><div style="height:900px"></div>
-      </div>`)
+      </div><div id="hydrate"></div><div id="broken"></div>`)
     await page.addScriptTag({ content: script })
     const result = await page.evaluate(async () => {
       const app = document.getElementById('app')
       const panel = document.querySelector('.panel')
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
       const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-      const canvases = () => app.querySelectorAll('canvas').length
+      const canvases = node => node.querySelectorAll('canvas').length
+      const uniform = (canvas, name) => {
+        const gl = canvas.getContext('webgl')
+        const program = gl.getParameter(gl.CURRENT_PROGRAM)
+        return gl.getUniform(program, gl.getUniformLocation(program, name))
+      }
+      const states = {}
+
       const wrapper = { blur: true, scrollRoot: '.panel' }
       const view = Liquid.render(app, { wrapper, key: 'a', text: 'First title' })
       await frame()
       const first = app.querySelector('h2')
-      const states = { mounted: !!first.querySelector('canvas'), positioned: first.style.position === 'relative' }
+      const canvas = first.querySelector('canvas')
+      states.mounted = !!canvas && first.style.position === 'relative'
       panel.scrollTop = 500
       await frame()
-      view.update({ wrapper: { ...wrapper, refraction: false }, key: 'a', text: 'First title' })
+      const expectedTop = first.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop
+      states.panelViewport = uniform(canvas, 'viewport') === panel.clientHeight
+      states.panelTop = Math.abs(uniform(canvas, 'top') - expectedTop) < 1.5
+      view.update({ wrapper: { scrollRoot: '.panel', blur: false, refraction: false }, key: 'a', text: 'First title' })
       await frame()
-      states.singleCanvas = canvases() === 1
+      states.modesOff = canvas.hidden && canvases(app) === 1 && uniform(canvas, 'blurText') === false
+      view.update({ wrapper, key: 'a', text: 'First title' })
+      await frame()
+      states.modesOn = !canvas.hidden && uniform(canvas, 'blurText') === true && uniform(canvas, 'refractText') === true
       view.update({ wrapper, key: 'b', text: 'Replaced title' })
       await frame()
       const second = app.querySelector('h2')
-      states.remounted = second !== first && !!second.querySelector('canvas') && canvases() === 1
+      states.remounted = second !== first && !!second.querySelector('canvas') && canvases(app) === 1
+      states.oldReleased = !first.querySelector('canvas') && !first.style.position
       view.unmount()
       await frame()
-      states.cleaned = canvases() === 0 && !app.querySelector('h2')
+      states.cleaned = canvases(app) === 0 && !app.querySelector('h2') && !second.querySelector('canvas')
+
+      const hydrate = document.getElementById('hydrate')
+      const recoverable = []
+      Liquid.hydrateDelayed(hydrate, recoverable, 400)
+      const serverHeading = hydrate.querySelector('h2')
+      await wait(150)
+      states.waitsForHydration = canvases(hydrate) === 0
+      await wait(700)
+      states.hydratedClean = recoverable.length === 0 && hydrate.querySelector('h2') === serverHeading
+      states.attachedAfterHydration = !!serverHeading.querySelector('canvas')
+
+      const broken = document.getElementById('broken')
+      const reported = []
+      const report = window.reportError
+      window.reportError = error => reported.push(error)
+      const root = Liquid.createRoot(broken)
+      Liquid.flushSync(() => root.render(Liquid.h(Liquid.LiquidType, { scrollRoot: '[[' }, Liquid.h('h2', null, 'Invalid root'))))
+      await frame()
+      states.invalidSelectorKeepsTree = !!broken.querySelector('h2') && canvases(broken) === 0 && reported.length === 1
+      const observe = MutationObserver.prototype.observe
+      MutationObserver.prototype.observe = () => { throw new Error('observe failed') }
+      try {
+        Liquid.flushSync(() => root.render(Liquid.h(Liquid.LiquidType, { scrollRoot: '.other' }, Liquid.h('h2', null, 'No observer'))))
+        await frame()
+      } finally {
+        MutationObserver.prototype.observe = observe
+        window.reportError = report
+      }
+      states.observerFailureKeepsTree = !!broken.querySelector('h2') && canvases(broken) === 0 && reported.length === 2
+      Liquid.flushSync(() => root.unmount())
       return states
     })
     assert.deepEqual(errors, [], engine.name() + ' page errors')
     assert(Object.values(result).every(Boolean), engine.name() + ': ' + JSON.stringify(result))
-    console.log(engine.name(), 'React mount, scroll panel, option update, heading replacement, unmount passed')
+    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, delayed hydration, failure containment passed')
   } finally {
     await browser.close()
   }
