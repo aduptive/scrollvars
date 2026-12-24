@@ -1,4 +1,4 @@
-import { mountScene, paintScene } from '../../../../recipes/svg-scene/scene-lifecycle.mjs'
+import { mountScene, paintScene, reducedMotion } from '../../../../recipes/svg-scene/scene-lifecycle.mjs'
 import { mountSvgScene } from '../../../../recipes/svg-scene/scene.mjs'
 import { track, onMotionChange, prefersReducedMotion } from 'scrollvars'
 
@@ -21,7 +21,6 @@ function nativeTrack(section, draw) {
   return () => { stopped = true; cancelAnimationFrame(frame); ro.disconnect(); window.removeEventListener('scroll', request); window.removeEventListener('resize', request) }
 }
 const media = matchMedia('(prefers-reduced-motion: reduce)')
-const nativeReduced = () => media.matches || document.documentElement.getAttribute('data-sv-motion') === 'reduce'
 function nativeMotion(fn) {
   const mo = new MutationObserver(fn)
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-sv-motion'] })
@@ -34,7 +33,7 @@ const draw = SCENE_MODE === 'css' ? () => {} : paintScene(section)
 const mount = () => SCENE_MODE === 'direct' ? mountSvgScene(section) : mountScene(section, {
   connect: SCENE_MODE === 'native' ? fn => nativeTrack(section, fn) : fn => track(section, { view: false, travel: SCENE_MODE === 'css', onTravel: fn }),
   paint: draw,
-  reduced: SCENE_MODE === 'native' ? nativeReduced : prefersReducedMotion,
+  reduced: SCENE_MODE === 'native' ? reducedMotion : prefersReducedMotion,
   onMotion: SCENE_MODE === 'native' ? nativeMotion : onMotionChange,
 })
 window.sceneDestroy = mount()

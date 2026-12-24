@@ -1,13 +1,14 @@
 // Recipe-local lifecycle, shared with the benchmark controls; not a library API.
+// The effective preference, read live: the OS setting or the page's own switch.
+// Published ScrollVars up to 1.24.1 can answer prefersReducedMotion() from a
+// stale cache for a subscriber registered before the driver, so the recipe
+// reads the sources itself instead of trusting a cached or notified value.
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches ||
+  document.documentElement.getAttribute('data-sv-motion') === 'reduce'
+
 export function mountScene(section, { connect, paint, reduced, onMotion }) {
   let disposed = false, visible = false, sized = false, stop, observer, resize, unMotion
   let generation = 0
-  // During synchronous delivery the notified value wins over a read: published
-  // ScrollVars up to 1.24.1 can still report the previous preference to a
-  // subscriber registered before the driver. Once delivery finishes, the read
-  // is authoritative again (a nested change may have superseded this value).
-  let notified
-  const isReduced = () => notified ?? reduced()
   const pause = (settle = true) => {
     generation++
     const release = stop
@@ -19,7 +20,7 @@ export function mountScene(section, { connect, paint, reduced, onMotion }) {
   }
   const sync = () => {
     if (disposed) return
-    if (!visible || !sized || document.hidden || isReduced()) { pause(); return }
+    if (!visible || !sized || document.hidden || reduced()) { pause(); return }
     if (stop) return
     const token = ++generation
     section.setAttribute('data-running', '')
@@ -54,11 +55,7 @@ export function mountScene(section, { connect, paint, reduced, onMotion }) {
     resize = new ResizeObserver(([entry]) => { sized = entry.contentRect.width > 0 && entry.contentRect.height > 0; sync() })
     observer.observe(section)
     resize.observe(section)
-    unMotion = onMotion(value => {
-      if (typeof value === 'boolean') notified = value
-      sync()
-      queueMicrotask(() => { notified = undefined; sync() })
-    })
+    unMotion = onMotion(() => sync())
     document.addEventListener('visibilitychange', sync)
   } catch (error) {
     try { destroy() } catch { /* preserve setup failure */ }

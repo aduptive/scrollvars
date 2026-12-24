@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mountScene } from '../demo/recipes/svg-scene/scene-lifecycle.mjs'
+import { mountScene, reducedMotion } from '../demo/recipes/svg-scene/scene-lifecycle.mjs'
 
 function env() {
   const original = Object.fromEntries(['document', 'IntersectionObserver', 'ResizeObserver'].map(k => [k, Object.getOwnPropertyDescriptor(globalThis, k)]))
@@ -79,39 +79,28 @@ test('SVG recipe releases a connection whose attachment destroyed or paused the 
   } finally { f.restore() }
 })
 
-test('SVG recipe trusts the notified motion value over a stale read', () => {
+test('SVG recipe reads the live preference, not a stale or superseded value', () => {
   const e = env()
-  let motion, connects = 0, releases = 0
+  const media = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia')
+  let os = false, attr = 'reduce', motion, running = 0
+  globalThis.matchMedia = () => ({ matches: os })
+  globalThis.document.documentElement = { getAttribute: () => attr }
   try {
-    // reduced() keeps answering false, as an early subscriber saw on 1.24.1
-    const destroy = mountScene(e.section, { paint: () => {}, reduced: () => false, onMotion: fn => { motion = fn; return () => {} },
-      connect: () => { connects++; return () => { releases++ } } })
+    const destroy = mountScene(e.section, { paint: () => {}, reduced: reducedMotion, onMotion: fn => { motion = fn; return () => {} },
+      connect: () => { running++; return () => { running-- } } })
     e.activate()
-    assert.equal(connects, 1)
-    motion(true)
-    assert.equal(releases, 1, 'pauses on the notified preference'); assert.equal(e.attrs.size, 0)
-    motion(false)
-    assert.equal(connects, 2, 'resumes on the notified preference')
+    assert.equal(running, 0, 'static under the page switch')
+    // a nested subscriber restores the switch while the outer notification
+    // (carrying the stale "auto") is still being delivered
+    attr = null; motion(false); attr = 'reduce'; motion(true); motion(false)
+    assert.equal(running, 0, 'stays static: the switch still asks for less motion')
+    attr = null; motion(false)
+    assert.equal(running, 1, 'runs once nothing asks for less motion')
+    os = true; motion(false)
+    assert.equal(running, 0, 'the OS setting wins over a stale notified value')
     destroy()
-  } finally { e.restore() }
-})
-
-test('SVG recipe reconciles a superseded notification with the effective preference after delivery', async () => {
-  for (const [initial, outer] of [[true, false], [false, true]]) {
-    const e = env()
-    let motion, effective = initial, running = 0
-    try {
-      const destroy = mountScene(e.section, { paint: () => {}, reduced: () => effective, onMotion: fn => { motion = fn; return () => {} },
-        connect: () => { running++; return () => { running-- } } })
-      e.activate()
-      // a nested subscriber restores the initial preference while the outer
-      // notification is still being delivered: the recipe hears the nested
-      // value first, then the stale outer one
-      motion(initial); motion(outer)
-      assert.equal(running, outer ? 0 : 1, 'follows the notified value during delivery')
-      await Promise.resolve()
-      assert.equal(running, initial ? 0 : 1, 'settles on the effective preference after delivery')
-      destroy()
-    } finally { e.restore() }
+  } finally {
+    e.restore()
+    if (media) Object.defineProperty(globalThis, 'matchMedia', media); else delete globalThis.matchMedia
   }
 })
