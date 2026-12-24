@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Glass · comparação de lentes</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="compare.css">
+  <script src="../../demo/fx/sv-glass.js" defer></script>
+  <script type="module" src="compare.js"></script>
+</head>
+<body>
+  <main>
+    <header><h1>Glass <i>em comparação</i></h1>
+    <p>Mova a lente sobre os telhados e a linha da costa. Compare o que acontece nas bordas.</p></header>
+    <div class="panels">
+      <section id="gl"><h2>ScrollVars Glass</h2><div class="scene"><img src="costa.webp" alt="Aquarela de uma vila costeira"><canvas aria-hidden="true"></canvas></div><small id="gl-info">Carregando WebGL…</small></section>
+      <section id="article"><h2>CSS + SVG</h2><div class="scene"><img src="costa.webp" alt="A mesma aquarela da vila costeira"><div class="lens"></div></div><small id="article-info"></small></section>
+    </div>
+    <div class="controls"><label>Posição da lente <input id="position" type="range" min="-20" max="20" value="0" step=".25"></label>
+    <button id="run" disabled>Medir no aparelho</button><button id="stop" hidden>Cancelar</button></div>
+    <p id="status" role="status">O teste alterna uma lente por vez, com o mesmo percurso e área visível.</p>
+    <table hidden><caption>Medição deste aparelho</caption><thead><tr><th>Técnica</th><th>FPS¹</th><th>P95 do quadro</th></tr></thead><tbody></tbody></table>
+    <footer>¹ Cadência de requestAnimationFrame. O P95 é o intervalo abaixo do qual ficaram 95% dos quadros. Duas passagens de 4 s por técnica, após aquecimento. <a href="https://liquidglassdesign.com/blog/liquid-glass-css-svg">Técnica do artigo</a></footer>
+  </main>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" class="filters"><defs>
+    <filter id="refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage id="map" x="0" y="0" preserveAspectRatio="none" result="offsets"/>
+      <feDisplacementMap id="displace" in="SourceGraphic" in2="offsets" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs></svg>
+</body></html>
