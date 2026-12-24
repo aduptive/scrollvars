@@ -12,7 +12,7 @@ import { parse } from 'acorn'
 import { transformSync } from 'esbuild'
 
 // Props and attributes whose value a person or a screen reader receives.
-const NAMED = /^(?:aria-(?:label|roledescription|valuetext|placeholder|description|braillelabel)|title|alt|placeholder|label|labels|children|content|tooltip|caption|heading|message|description|\w+Label|\w+Text|render\w+)$/
+const NAMED = /^(?:aria-(?:label|roledescription|valuetext|placeholder|description|braillelabel)|title|alt|placeholder|label|labels|children|content|tooltip|caption|heading|message|description|\w+Label|\w+Text|\w+Icon|render\w+)$/
 // Props that hold markup tokens or styles, never text for a person.
 const MARKUP = /^(?:className|class|role|style|id|type|rel|key|href|src|htmlFor|name|sandbox|__html|srcSet|sizes|media|loading|decoding|target|autoComplete|fontFamily|data-[\w-]+|aria-(?:hidden|live|pressed|expanded|controls|current|atomic|haspopup|labelledby|describedby|errormessage|owns|relevant|disabled|modal|orientation))$/
 // Calls whose string arguments are for developers or the DOM, not the page.
@@ -48,6 +48,18 @@ const keyOf = (prop) => (prop.computed ? '' : nameOf(prop.key))
 const buttonValue = (prop, object, call) => /^(?:value|defaultValue)$/.test(keyOf(prop)) && object?.type === 'ObjectExpression'
   && call?.type === 'CallExpression' && isCreateElement(call) && call.arguments[0]?.value === 'input'
   && object.properties.some((p) => p.type === 'Property' && keyOf(p) === 'type' && /^(?:button|submit|reset)$/.test(p.value.value))
+const FUNCTION = /^(?:ArrowFunctionExpression|FunctionExpression|FunctionDeclaration)$/
+// function Foo() {}, const Foo = () => …, const Foo = forwardRef(() => …)
+const componentName = (path, i) => {
+  const [fn] = path[i]
+  if (fn.id) return fn.id.name
+  for (let k = i - 1; k >= 0; k--) {
+    const [n] = path[k]
+    if (n.type === 'VariableDeclarator') return nameOf(n.id)
+    if (n.type !== 'CallExpression') return ''
+  }
+  return ''
+}
 const isCreateElement = (call) => /(?:^|\.)createElement$/.test(nameOf(call.callee))
 
 // Every string literal and template chunk, with its chain of [node, edge].
@@ -76,17 +88,32 @@ function classify(path) {
   if (parent.type === 'BinaryExpression' && /^[=!]==?$|^in$/.test(parent.operator)) return { kind: 'skip' }
   if (parent.type === 'SwitchCase' && edge === 'test') return { kind: 'skip' }
   if (/^(?:Import|Export\w+)Declaration$|^ImportExpression$/.test(parent.type)) return { kind: 'skip' }
-  // a developer call owns everything below it, objects included
-  if (path.some(([n, t]) => n.type === 'CallExpression' && t === 'arguments' && NOT_TEXT.test(nameOf(n.callee)))) return { kind: 'skip' }
+  // the nearest function between an ancestor and the leaf ends that ancestor's
+  // reach: a listener's callback body is judged on its own
+  const lastFn = path.findLastIndex(([n]) => FUNCTION.test(n.type))
+  const reaches = (i) => i > lastFn
+  // a developer call owns its own arguments, objects included
+  const dev = path.findLastIndex(([n, t]) => n.type === 'CallExpression' && t === 'arguments' && NOT_TEXT.test(nameOf(n.callee)))
+  if (dev >= 0 && reaches(dev)) return { kind: 'skip' }
   // inside a labels dictionary every key is text, `name` and `type` included
-  const inLabels = path.some(([n, t]) => n.type === 'Property' && t === 'value' && keyOf(n) === 'labels')
+  const labelsAt = path.findLastIndex(([n, t]) => n.type === 'Property' && t === 'value' && keyOf(n) === 'labels')
+  const inLabels = labelsAt >= 0 && reaches(labelsAt)
   let viaCall = false
+  let returned = false
   for (let i = path.length - 1; i >= 0; i--) {
     const [node, through, index] = path[i]
     if (node.type === 'MemberExpression' && through === 'property') return { kind: 'skip' } // labels[a ? 'x' : 'y']
     // a predicate is never shown: ['rtl', 'auto'].includes(dir) ? a : b
     if ((node.type === 'ConditionalExpression' || node.type === 'IfStatement') && through === 'test') return { kind: 'skip' }
     if (node.type === 'LogicalExpression' && node.operator === '&&' && through === 'left') return { kind: 'skip' }
+    // ['hidden', 'inactive'].includes(x): a membership test, not output
+    if (node.type === 'MemberExpression' && through === 'object' && /^(?:includes|indexOf|has|some|every|find|findIndex)$/.test(node.property?.name)) return { kind: 'skip' }
+    if (node.type === 'ReturnStatement' && through === 'argument') returned = true
+    if (FUNCTION.test(node.type) && through === 'body') {
+      // a component (a capitalized function) returning text renders it
+      if ((returned || node.body.type !== 'BlockStatement') && /^[A-Z]/.test(componentName(path, i))) return { kind: 'text', viaCall }
+      returned = false
+    }
     if (node.type === 'Property' && through === 'value') {
       const key = keyOf(node)
       if (inLabels && key !== 'labels') continue

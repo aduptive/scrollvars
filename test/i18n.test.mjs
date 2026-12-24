@@ -100,6 +100,7 @@ test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
     "<Slider labels={{ name: 'Featured projects' }} dots renderDot={(i) => i ? 'Last' : 'First'} />": ['Featured projects', 'Last', 'First'],
     "<ScrollVarsLabels labels={{ slider: { name: 'Top picks' } }} />": 'Top picks',
     '<input type="submit" defaultValue="Search" />': 'Search',
+    '<Slider arrows prevIcon="Previous" nextIcon="Next" />': ['Previous', 'Next'],
   })
   for (const [jsx, text] of Object.entries(caught)) assert.deepEqual(scan(`export const A = (p) => ${jsx}`), [text].flat(), jsx)
   assert.deepEqual(scan("export const f = (c) => ({ 'aria-roledescription': c.props['aria-roledescription'] ?? 'slide' })", 'f.ts'), ['slide'])
@@ -108,6 +109,12 @@ test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
   assert.deepEqual(scan("export const f = () => announceError('Something went wrong')", 'f.ts'), ['Something went wrong'])
   assert.deepEqual(scan("export const f = (el) => { el.title = 'Close' }", 'f.ts'), ['Close'])
   assert.deepEqual(scan("export const f = (el) => el.append('Paused')", 'f.ts'), ['Paused'])
+  // a listener or failure callback is judged on its own body
+  assert.deepEqual(scan("export const f = (el, live) => el.addEventListener('click', () => { live.textContent = 'Paused now' })", 'f.ts'), ['Paused now'])
+  assert.deepEqual(scan("export const f = (x) => reportFailure(() => { x.textContent = 'Failed to load' })", 'f.ts'), ['Failed to load'])
+  // a component returning text renders it
+  assert.deepEqual(scan("const Icon = (p) => p.paused ? 'Play' : 'Pause'\nexport function Glyph() { return 'Stop' }"), ['Play', 'Pause', 'Stop'])
+  assert.deepEqual(scan("export const A = ({ prevIcon = 'Previous' }) => prevIcon"), ['Previous'])
   assert.deepEqual(scan("export function A({ label = 'Close' }) { return <b aria-label={label} /> }"), ['Close'])
   // a regex holding a quote does not hide the text after it
   assert.deepEqual(scan('const r = /"/\nexport const A = () => <b>Hello world</b>'), ['Hello world'])
@@ -122,6 +129,7 @@ export const C = (p) => <b aria-labelledby="id1 id2" aria-label={p.labels?.[p.pa
 export const D = (p) => <><button aria-label={['rtl', 'auto'].includes(p.dir) ? p.labels.next : p.labels.prev}
   type="submit" value="next" /><input type="hidden" value="next slide" name="field name" aria-errormessage="error-id" />
   <button>{['rtl', 'auto'].includes(p.dir) && p.labels.next}</button>
+  <button>{p.items.filter((x) => ['hidden', 'inactive'].includes(x.type)).length}</button>
   <img srcSet="a.jpg 1x, b.jpg 2x" sizes="(min-width: 640px) 50vw" alt={p.alt} /></>
 export const q = (ref) => ref.current?.querySelector('button, a[href]')
 export const g = (el) => { el.style.transition = 'opacity 0.3s ease'; el.className = 'sv-a sv-b' }
