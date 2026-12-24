@@ -14,21 +14,37 @@ export interface LiquidTypeProps extends LiquidTypeOptions {
 const HEADINGS = 'h1,h2,h3,h4,h5,h6'
 const PENDING_MS = 100
 
-// React marks every host element it has hydrated or created with these keys (React 17+).
-const reactKey = (node: object, prefix: string) => Object.keys(node).find(key => key.startsWith(prefix))
+// React marks every host element it has hydrated or created with this key (React 17+).
+const hasFiber = (node: object) => Object.keys(node).some(key => key.startsWith('__reactFiber$'))
+
+/** True when a dehydrated Suspense (`$`, `$?`, `$!`) or Activity (`&`) boundary opens before `node`. */
+function insideBoundary(node: Node): boolean {
+  let depth = 0
+  for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
+    if (sibling.nodeType !== 8) continue
+    const data = (sibling as Comment).data
+    if (data === '/$' || data === '/&') depth++
+    else if (data === '$' || data === '$?' || data === '$!' || data === '&') {
+      if (depth === 0) return true
+      depth--
+    }
+  }
+  return false
+}
 
 /**
- * A heading may be changed once React owns it, or once it lives in markup React never
- * hydrates (dangerouslySetInnerHTML). Anything else still belongs to a dehydrated
- * Suspense boundary: touching it would make that boundary fail hydration.
+ * A heading may be changed once React owns it, or when it lives in markup React never
+ * hydrates (dangerouslySetInnerHTML, innerHTML). A heading between the markers of a
+ * dehydrated boundary still belongs to React's pending hydration.
+ * The fiber key appears during hydration preparation, before the boundary commits, so
+ * a sibling that suspends in the same boundary is not covered: wrap the boundary around
+ * <LiquidType>, never inside it.
  */
 function hydrated(heading: HTMLElement, container: HTMLElement): boolean {
-  let node: HTMLElement | null = heading
-  while (node && node !== container && !reactKey(node, '__reactFiber$')) node = node.parentElement
-  if (node === heading) return true
-  if (!node || node === container) return false
-  const props = reactKey(node, '__reactProps$')
-  return !!props && !!(node as unknown as Record<string, { dangerouslySetInnerHTML?: unknown }>)[props]?.dangerouslySetInnerHTML
+  if (hasFiber(heading)) return true
+  let top: HTMLElement = heading
+  while (top.parentElement && top.parentElement !== container && !hasFiber(top.parentElement)) top = top.parentElement
+  return !insideBoundary(top)
 }
 
 function resolveRoot(heading: HTMLElement, selector: string | undefined): HTMLElement | undefined | null {

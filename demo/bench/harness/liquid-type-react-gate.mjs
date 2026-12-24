@@ -1,6 +1,7 @@
 // Run after building ScrollVars. Mount the public React wrapper in real browsers with WebGL.
 import assert from 'node:assert/strict'
 import { buildSync } from 'esbuild'
+import { resolve } from 'node:path'
 import { chromium, webkit } from 'playwright'
 
 const script = buildSync({
@@ -27,13 +28,29 @@ const script = buildSync({
           onRecoverableError: error => errors.push(String(error && error.message || error)),
         })
       }
+      // Supported placement: the boundary wraps <LiquidType>, and a sibling in the same
+      // boundary suspends during hydration, so the wrapper only runs once it commits.
+      export function hydrateSibling(container, errors, delay) {
+        container.innerHTML = renderToString(h(Suspense, { fallback: null }, h(LiquidType, null, h(title)), null))
+        const Late = lazy(() => new Promise(resolve => setTimeout(() => resolve({ default: () => null }), delay)))
+        hydrateRoot(container, h(Suspense, { fallback: null }, h(LiquidType, null, h(title)), h(Late)), {
+          onRecoverableError: error => errors.push(String(error && error.message || error)),
+        })
+      }
+      // Markup React never owns: a client component writes the heading through innerHTML.
+      export function injected(container) {
+        const Rich = () => h('div', { ref: node => { if (node && !node.firstChild) node.innerHTML = '<h2>Injected</h2>' } })
+        const root = createRoot(container)
+        flushSync(() => root.render(h(LiquidType, null, h(Rich))))
+        return root
+      }
       export { createRoot, h, LiquidType, flushSync }`,
     resolveDir: process.cwd(),
   },
   bundle: true, format: 'iife', globalName: 'Liquid', write: false,
   define: { 'process.env.NODE_ENV': '"production"' },
   // REACT_DIR=node_modules/.cache/react18/node_modules runs the same checks on React 18.
-  ...(process.env.REACT_DIR ? { alias: Object.fromEntries(['react', 'react-dom'].map(name => [name, process.env.REACT_DIR + '/' + name])) } : {}),
+  ...(process.env.REACT_DIR ? { alias: Object.fromEntries(['react', 'react-dom'].map(name => [name, resolve(process.env.REACT_DIR, name)])) } : {}),
 }).outputFiles[0].text
 
 const engines = process.env.LIQUID_ENGINES ? process.env.LIQUID_ENGINES.split(',') : ['chromium', 'webkit']
@@ -49,7 +66,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
     await page.setContent(`
       <div class="panel" style="height:300px;overflow:auto;margin-top:100px;border-top:7px solid">
         <div style="height:600px"></div><div id="app"></div><div style="height:900px"></div>
-      </div><div id="hydrate"></div><div id="broken"></div>`)
+      </div><div id="hydrate"></div><div id="sibling"></div><div id="injected"></div><div id="broken"></div>`)
     await page.addScriptTag({ content: script })
     const result = await page.evaluate(async () => {
       const app = document.getElementById('app')
@@ -100,6 +117,20 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       states.hydratedClean = recoverable.length === 0 && hydrate.querySelector('h2') === serverHeading
       states.attachedAfterHydration = !!serverHeading.querySelector('canvas')
 
+      const sibling = document.getElementById('sibling')
+      const siblingErrors = []
+      Liquid.hydrateSibling(sibling, siblingErrors, 400)
+      const siblingHeading = sibling.querySelector('h2')
+      await wait(150)
+      states.siblingWaits = canvases(sibling) === 0
+      await wait(700)
+      states.siblingClean = siblingErrors.length === 0 && sibling.querySelector('h2') === siblingHeading && canvases(sibling) === 1
+
+      const injectedRoot = Liquid.injected(document.getElementById('injected'))
+      await wait(250)
+      states.injectedAttaches = canvases(document.getElementById('injected')) === 1
+      Liquid.flushSync(() => injectedRoot.unmount())
+
       const broken = document.getElementById('broken')
       const reported = []
       const report = window.reportError
@@ -123,7 +154,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
     })
     assert.deepEqual(errors, [], engine.name() + ' page errors')
     assert(Object.values(result).every(Boolean), engine.name() + ': ' + JSON.stringify(result))
-    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, delayed hydration, failure containment passed')
+    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, delayed hydration, suspending sibling, injected markup, failure containment passed')
   } finally {
     await browser.close()
   }

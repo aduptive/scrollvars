@@ -216,7 +216,7 @@ Mount once and call <code>stop()</code> on unmount. <a href="../smooth/">Compare
 Import <code>scrollvars/styles/glass.css</code>. Supply <code>points</code> for a custom convex polygon.
 See the <a href="../fx/glass.html">interactive example</a> and <a href="https://github.com/aduptive/scrollvars/blob/v${VERSION}/docs/glass.md">Glass API guide</a>.</p>
 <h3 id="liquid-type">Liquid type</h3>
-<p>In a Next.js Server Component, import <code>LiquidType</code> from <code>scrollvars/react/liquid-type</code> and wrap one heading with <code>&lt;LiquidType blur&gt;</code>. Pass <code>scrollRoot</code> for a nested scroll panel.</p>
+<p>In a Next.js Server Component, import <code>LiquidType</code> from <code>scrollvars/react/liquid-type</code> and wrap one heading with <code>&lt;LiquidType blur&gt;</code>. Pass <code>scrollRoot</code> for a nested scroll panel. Put a Suspense boundary around it, not inside it.</p>
 <p>Import <code>mountLiquidType</code> from <code>scrollvars/recipes/liquid-type</code> and call
 <code>mountLiquidType(heading, { blur: true, refraction: true })</code> on a uniformly styled heading over a solid background.
 Toggle either option with <code>set()</code> and call <code>destroy()</code> on unmount.
