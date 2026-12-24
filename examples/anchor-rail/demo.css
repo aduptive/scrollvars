@@ -1,0 +1,18 @@
+* { box-sizing: border-box }
+html { font-family: "Helvetica Neue", Arial, sans-serif; background: #f6f4ed; color: #212d2d }
+body { margin: 0 }
+header, main > section { padding: clamp(1rem, 4vw, 4rem) }
+header { border-bottom: 1px solid #abb4ab }
+h1, h2 { font-family: Georgia, serif; font-weight: 400; letter-spacing: -.045em; margin: 0 }
+h1 { font-size: clamp(2rem, 5vw, 4rem) }
+h2 { font-size: clamp(1.8rem, 5vw, 4.5rem) }
+a { color: inherit }
+header a { display: inline-block; margin: .75rem 1rem 0 0 }
+.layout { position: relative }
+main > section { min-height: 86vh; scroll-margin-top: 3.15rem; border-bottom: 1px solid #a6b4a7; background: #e9eddf }
+main > section:last-child { min-height: 101vh }
+main > section[data-dark] { background: #304e43; color: #f5f1dd }
+main p { max-width: 30rem; line-height: 1.55 }
+.vertical .layout { display: grid; grid-template-columns: min(35%, 11rem) minmax(0, 1fr); align-items: start }
+.vertical .rail { height: min(60vh, 20rem) }
+.vertical main > section { scroll-margin-top: 0 }

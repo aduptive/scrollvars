@@ -1,0 +1,11 @@
+.field-guide {
+  --rail-gap: .375rem;
+  --rail-surface: #f5e8ce;
+  --rail-ink: #3e352a;
+  --rail-accent: #ae6032;
+  --rail-thickness: .25rem;
+}
+.field-guide a[aria-current] { text-decoration: none }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; padding: .5rem }
+.compare iframe { width: 100%; height: 76vh; border: .0625rem solid #abb4ab }
+@media (max-width: 46rem) { .compare { grid-template-columns: 1fr } .compare iframe { height: 67vh } }
