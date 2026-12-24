@@ -85,7 +85,7 @@ if (process.argv.includes('--serve')) {
     assert.ok(a[0][0].some((v, i) => Math.abs(v - a[2][0][i]) > .1), 'scene must actually move')
   }
   const report = { date: new Date().toISOString(), commit: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(),
-    sourceHash: createHash('sha256').update(html).update(css).update(Object.values(bundles).join('')).digest('hex'), sizes, gates: [], runs: [] }
+    sourceHash: createHash('sha256').update(html).update(css).update(pageCss).update(Object.values(bundles).join('')).digest('hex'), sizes, gates: [], runs: [] }
   const save = () => writeFileSync(join(out, 'results.json'), JSON.stringify(report, null, 2) + '\n')
   try {
     for (const [name, engine] of Object.entries({ chromium, firefox, webkit })) {

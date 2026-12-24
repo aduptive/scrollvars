@@ -95,3 +95,23 @@ test('SVG recipe trusts the notified motion value over a stale read', () => {
     destroy()
   } finally { e.restore() }
 })
+
+test('SVG recipe reconciles a superseded notification with the effective preference after delivery', async () => {
+  for (const [initial, outer] of [[true, false], [false, true]]) {
+    const e = env()
+    let motion, effective = initial, running = 0
+    try {
+      const destroy = mountScene(e.section, { paint: () => {}, reduced: () => effective, onMotion: fn => { motion = fn; return () => {} },
+        connect: () => { running++; return () => { running-- } } })
+      e.activate()
+      // a nested subscriber restores the initial preference while the outer
+      // notification is still being delivered: the recipe hears the nested
+      // value first, then the stale outer one
+      motion(initial); motion(outer)
+      assert.equal(running, outer ? 0 : 1, 'follows the notified value during delivery')
+      await Promise.resolve()
+      assert.equal(running, initial ? 0 : 1, 'settles on the effective preference after delivery')
+      destroy()
+    } finally { e.restore() }
+  }
+})

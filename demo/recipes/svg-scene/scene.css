@@ -1,10 +1,10 @@
 /* The copyable recipe: every rule is scoped to the scene. */
 .scene { height: 160vh; min-height: 600px; padding: 0 6vw; }
-.scene-stage { position: sticky; top: 10vh; display: grid; align-items: center; height: 80vh; }
+.scene .scene-stage { position: sticky; top: 10vh; display: grid; align-items: center; height: 80vh; }
 .scene svg { display: block; width: 100%; max-height: 70vh; overflow: visible; }
 .scene [data-piece] { transform-origin: 300px 200px; }
 .scene[data-renderer="css"][data-running] [data-piece] { transform: translateX(calc((var(--sv-t, .5) - .5) * 120px)) rotate(calc((var(--sv-t, .5) - .5) * 24deg)); }
 .scene[data-renderer="css"][data-running] [data-piece]:nth-child(even) { transform: translateX(calc((var(--sv-t, .5) - .5) * -120px)) rotate(calc((var(--sv-t, .5) - .5) * -24deg)); }
-@media (prefers-reduced-motion: reduce) { .scene { height: auto; min-height: 0; } .scene-stage { position: static; } }
+@media (prefers-reduced-motion: reduce) { .scene { height: auto; min-height: 0; } .scene .scene-stage { position: static; } }
 html[data-sv-motion="reduce"] .scene { height: auto; min-height: 0; }
-html[data-sv-motion="reduce"] .scene-stage { position: static; }
+html[data-sv-motion="reduce"] .scene .scene-stage { position: static; }
