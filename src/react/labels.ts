@@ -53,12 +53,16 @@ export const DEFAULT_LABELS: Labels = {
   marquee: { pause: 'Pause animation' },
 }
 
-/** Overlay `over` on `base`, skipping undefined: a missing dictionary key
- * keeps the inherited text instead of leaving a control without a name. */
+/** True for a text that names nothing: undefined, null, '' or whitespace. */
+export const blank = (text: unknown): boolean => text == null || (typeof text === 'string' && !text.trim())
+
+/** Overlay `over` on `base`, skipping blank values: a missing or empty
+ * dictionary key keeps the inherited text instead of leaving a control
+ * without a name. */
 export function overlay<T extends object>(base: T, over?: Partial<T>): T {
   if (!over) return base
   const out = { ...base }
-  for (const key of Object.keys(over) as (keyof T)[]) if (over[key] != null) out[key] = over[key] as T[keyof T]
+  for (const key of Object.keys(over) as (keyof T)[]) if (!blank(over[key])) out[key] = over[key] as T[keyof T]
   return out
 }
 

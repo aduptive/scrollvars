@@ -53,9 +53,9 @@ Isolated consumer bundles of ScrollVars 1.23.1, esbuild 0.25.12, browser ESM/ES2
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
-| `usePointer` | 4285 | 1975 |
-| `ScrollVarsBoot` | 32135 | 11227 |
-| `Slider, Slide` | 21661 | 8583 |
+| `usePointer` | 3965 | 1829 |
+| `ScrollVarsBoot` | 31811 | 11079 |
+| `Slider, Slide` | 21709 | 8615 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
 <!-- react-imports:end -->

@@ -197,7 +197,7 @@ Named imports for `track` / `track` + `scan`; other rows are complete module ent
 | `trackPointer` | 1.4 KB |
 | `mountEffect` (canvas) | 2.8 KB |
 | everything in `scrollvars` (the core entry) | 14.7 KB |
-| `scrollvars/react` (wrappers + kit, React external) | 21.3 KB |
+| `scrollvars/react` (wrappers + kit, React external) | 21.4 KB |
 <!-- sizes:end -->
 
 A typical page (reveals + stagger) ships `track` + `styles/core.css`:
@@ -439,9 +439,9 @@ Isolated consumer bundles of ScrollVars 1.23.1, esbuild 0.25.12, browser ESM/ES2
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
-| `usePointer` | 4285 | 1975 |
-| `ScrollVarsBoot` | 32135 | 11227 |
-| `Slider, Slide` | 21661 | 8583 |
+| `usePointer` | 3965 | 1829 |
+| `ScrollVarsBoot` | 31811 | 11079 |
+| `Slider, Slide` | 21709 | 8615 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
 <!-- react-imports:end -->
@@ -508,15 +508,18 @@ import { ScrollVarsLabels } from 'scrollvars/react'
 </ScrollVarsLabels>
 ```
 
-Every key is optional; omitted keys keep the inherited text, and nested
+Every key is optional; omitted or blank keys keep the inherited text, so a
+control never loses its accessible name, and nested
 providers merge. One instance can override its own texts with
 `<Slider labels={{ prev: 'voltar' }}>` or `<Marquee labels={{ pause: 'Parar' }}>`.
-`{current}` is the 1-based slide number and `{total}` the slide count. The
+`slideName`, `status` and `goTo` fill `{current}` (the 1-based slide number)
+and `{total}` (the slide count); the other keys are used as written. The
 `label` prop still names a single carousel region. Without a provider the
 English defaults stay, so existing pages render exactly as before. A context
 provider rather than a global setter keeps concurrent server renders of
-different locales apart. Gallery recipes take their texts as props, for
-example `pauseLabel` on RotatingWords.
+different locales apart. Gallery recipes are copied source: replace their
+sample copy in your copy. Their controls take text as props, for example
+`pauseLabel` on RotatingWords.
 
 ## Slider (Swiper, featherweight)
 

@@ -16,11 +16,11 @@ import { slider } from '../core/slider.js'
 import { splitParts } from '../core/split.js'
 import { lifetime, reportFailure } from '../core/lifetime.js'
 import type { LabelOverrides, Labels, MarqueeLabels, SliderLabels } from './labels.js'
-import { DEFAULT_LABELS, formatLabel, mergeLabels, overlay } from './labels.js'
+import { DEFAULT_LABELS, blank, formatLabel, mergeLabels, overlay } from './labels.js'
 
 export type { LabelOverrides, Labels, MarqueeLabels, SliderLabels }
 
-const LabelsContext = React.createContext<Labels>(DEFAULT_LABELS)
+const LabelsContext = /*#__PURE__*/ React.createContext<Labels>(DEFAULT_LABELS)
 
 export interface ScrollVarsLabelsProps {
   /** Partial texts for every kit component below; nested providers merge. */
@@ -1118,7 +1118,7 @@ export const Slider = /*#__PURE__*/ React.forwardRef<SliderHandle | null, Slider
         ref={shellRef}
         role="region"
         aria-roledescription={text.carousel}
-        aria-label={label ?? text.name}
+        aria-label={blank(label) ? text.name : label}
         className={className ? `sv-slider-shell ${className}` : 'sv-slider-shell'}
         data-sv-uid={uid}
         style={{ ...style, ...styleVars } as React.CSSProperties}

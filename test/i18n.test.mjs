@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
+import { scan } from './i18n-scan.mjs'
 import { test } from 'node:test'
 
 // Every user-facing word in the React kit is translatable: through a
@@ -40,30 +41,47 @@ test('i18n: Slider and Marquee texts come from labels, provider and prop', async
     h(Slider, { arrows: true, labels: { next: undefined } }, h('div', null, 'a'))))
   for (const text of ['aria-label="previous slide"', 'aria-label="next slide"']) assert.ok(missing.includes(text), text)
 
+  // a blank translation counts as missing too: no control without a name
+  const empty = renderToStaticMarkup(h(ScrollVarsLabels, { labels: { slider: { goTo: '', prev: '  ' }, marquee: { pause: ' ' } } },
+    h(Slider, { arrows: true, dots: true, label: '', labels: { next: '' } }, h('div', null, 'a'), h('div', null, 'b')),
+    h(Marquee, null, 'logo')))
+  for (const text of ['aria-label="go to slide 2"', 'aria-label="previous slide"', 'aria-label="next slide"',
+    'aria-label="carousel"', '>Pause animation</button>']) assert.ok(empty.includes(text), text)
+  assert.doesNotMatch(empty, /aria-label="\s*"/)
+
   // no provider: the English defaults stay, so existing pages do not change
   const plain = renderToStaticMarkup(h(Slider, { arrows: true }, h('div', null, 'a'), h('div', null, 'b')))
   for (const text of ['aria-label="carousel"', 'aria-label="previous slide"', 'Slide 1 of 2']) assert.ok(plain.includes(text), text)
 })
 
 // The tripwire against new hard-coded text: in src/react, user-facing words
-// live in labels.ts only. A literal aria-label/aria-roledescription/title/alt,
-// a JSX text node or a sentence in a template literal elsewhere fails here.
+// live in labels.ts only. test/i18n-scan.mjs reads the compiled source, so a
+// literal in an accessible-name attribute (even one word behind ?? or ||), a
+// JSX text or {'expression'} child, multiline JSX, a sentence in a template
+// literal or any non-English letter elsewhere fails here.
 test('i18n: no hard-coded user-facing text outside src/react/labels.ts', () => {
   const dir = new URL('../src/react/', import.meta.url)
   const offenders = []
-  for (const file of readdirSync(dir)) {
+  for (const file of readdirSync(dir, { recursive: true })) {
     if (!/\.tsx?$/.test(file) || file === 'labels.ts') continue
-    const code = readFileSync(new URL(file, dir), 'utf8')
-      .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
-    const patterns = [
-      /\b(?:aria-label|aria-roledescription|aria-valuetext|aria-placeholder|title|alt|placeholder)=["'][^"']*[A-Za-z]{2}/g,
-      /['"](?:aria-label|aria-roledescription)['"]\s*\]?\s*[:?]{1,2}[^\n]*?['"`][A-Za-z]{2}[^'"`]*\s[^'"`]*['"`]/g,
-      /`[^`\n]*(?<![\w-])[A-Za-z]{2,} [a-z]{2,}(?![\w-])[^`\n]*`/g,
-      /\b(?:aria-label|aria-roledescription|title|alt)=\{[^}\n]*['"`][A-Za-z]{2}/g,
-      /\b(?:label|title)\s*=\s*'[A-Za-z]{2,}[^']*'/g,
-      />[^\S\n]*[A-Za-z][A-Za-z ,.'!?-]{2,}[^\S\n]*<\//g,
-    ]
-    for (const pattern of patterns) for (const match of code.matchAll(pattern)) offenders.push(`${file}: ${match[0].trim()}`)
+    for (const text of scan(readFileSync(new URL(file, dir), 'utf8'), file)) offenders.push(`${file}: ${text}`)
   }
   assert.deepEqual(offenders, [])
+})
+
+test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
+  const caught = {
+    "<button>{'Pause animation'}</button>": 'Pause animation',
+    '<button>\n  Pause\n  animation\n</button>': 'Pause animation',
+    '<button>Pause</button>': 'Pause',
+    '<button aria-label="戻る" />': '戻る',
+    "<i title={p.t || 'Close'} />": 'Close',
+    "<b aria-label={`${p.n} of ${p.total}`} />": '  of  ',
+  }
+  for (const [jsx, text] of Object.entries(caught)) assert.deepEqual(scan(`export const A = (p) => ${jsx}`), [text], jsx)
+  assert.deepEqual(scan("export const f = (c) => ({ 'aria-roledescription': c.props['aria-roledescription'] ?? 'slide' })", 'f.ts'), ['slide'])
+  // markup, developer messages and texts from labels pass
+  assert.deepEqual(scan(`'use client'
+export const A = (p) => <div className="sv-a sv-b" data-x="y" aria-hidden="true" aria-label={p.labels.next}>{p.children}</div>
+export const f = () => { console.error('scrollvars: this went wrong'); throw new Error('bad thing happened') }`), [])
 })

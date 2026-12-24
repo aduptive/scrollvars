@@ -81,9 +81,9 @@ Isolated consumer bundles of ScrollVars 1.23.1, esbuild 0.25.12, browser ESM/ES2
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
-| `usePointer` | 4285 | 1975 |
-| `ScrollVarsBoot` | 32135 | 11227 |
-| `Slider, Slide` | 21661 | 8583 |
+| `usePointer` | 3965 | 1829 |
+| `ScrollVarsBoot` | 31811 | 11079 |
+| `Slider, Slide` | 21709 | 8615 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
 <!-- react-imports:end -->
@@ -233,9 +233,11 @@ status: 'Slide {current} de {total}' }, marquee: { pause: 'Pausar animação' } 
 (plain strings, so a server component can pass a CMS dictionary; nested
 providers merge), or pass `labels` to one `<Slider>`/`<Marquee>`. Slider keys:
 `name`, `carousel`, `slide`, `slideName`, `status`, `prev`, `next`, `goTo`,
-`play`, `pause`; `{current}` (1-based) and `{total}` are placeholders. English
-defaults. The `label` prop still names one carousel. Gallery recipes take their
-text as props (`pauseLabel` on RotatingWords). Contributors: user-facing text
+`play`, `pause`; `slideName`, `status` and `goTo` fill `{current}` (1-based)
+and `{total}`, other keys are used as written. English defaults; a blank or
+missing key keeps the inherited text. The `label` prop still names one carousel.
+Gallery recipes are copied source: replace their sample copy in your copy;
+their controls take text as props (`pauseLabel` on RotatingWords). Contributors: user-facing text
 in `src/react/` lives only in `labels.ts`; `test/i18n.test.mjs` fails on a
 literal anywhere else.
 
