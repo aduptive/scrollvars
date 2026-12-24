@@ -1,6 +1,6 @@
 {
   "name": "scrollvars",
-  "version": "1.19.3",
+  "version": "1.24.1",
   "description": "Tiny scroll-driven animation engine: one rAF loop in, CSS variables out. Zero dependencies.",
   "type": "module",
   "main": "dist/index.js",
@@ -18,11 +18,15 @@
     ".": "./dist/index.js",
     "./react": "./dist/react/index.js",
     "./canvas": "./dist/canvas/index.js",
+    "./smooth": "./dist/smooth/index.js",
     "./compat": "./dist/compat/index.js",
     "./debug": "./dist/debug/index.js",
     "./styles.css": "./styles.css",
     "./styles/*.css": "./styles/*.css",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./glass": "./dist/glass/index.js",
+    "./react/glass": "./dist/react/glass.js",
+    "./recipes/liquid-type": "./dist/recipes/liquid-type.js"
   },
   "typesVersions": {
     "*": {
@@ -35,8 +39,20 @@
       "debug": [
         "dist/debug/index.d.ts"
       ],
+      "smooth": [
+        "dist/smooth/index.d.ts"
+      ],
       "compat": [
         "dist/compat/index.d.ts"
+      ],
+      "glass": [
+        "dist/glass/index.d.ts"
+      ],
+      "react/glass": [
+        "dist/react/glass.d.ts"
+      ],
+      "recipes/liquid-type": [
+        "dist/recipes/liquid-type.d.ts"
       ]
     }
   },
@@ -45,6 +61,8 @@
     "bin",
     "styles",
     "skills",
+    "examples/liquid-type",
+    "examples/gooey-merge",
     "styles.css",
     "AGENTS.md"
   ],
@@ -62,7 +80,8 @@
     "test:packed": "node demo/bench/harness/packed-acceptance.mjs",
     "prepublishOnly": "npm run build && npm test",
     "demo:sync": "npm run build && node scripts/demo-sync.mjs && node scripts/fx-build.mjs && node scripts/a11y-build.mjs && node scripts/bench-tables.mjs && node scripts/lab-tables.mjs && node scripts/docs-stamp.mjs && node scripts/skill-build.mjs && node scripts/docs-build.mjs",
-    "demo:deploy": "npm run demo:sync && node scripts/demo-deploy.mjs"
+    "docs:check-live": "node scripts/check-live-docs.mjs",
+    "demo:deploy": "npm run demo:sync && node scripts/demo-deploy.mjs && npm run docs:check-live"
   },
   "keywords": [
     "scroll",

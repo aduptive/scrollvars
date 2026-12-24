@@ -1,14 +1,73 @@
 # Changelog
 
-## Unreleased
+## 1.24.1 (2026-12-21)
 
-### Fixed
+The 1.24.0 tag passed every release check but did not reach npm: the registry required a one-time password. 1.24.1 ships the same library and publishes it from CI through npm Trusted Publishing.
 
-- Read the effective motion preference directly in `prefersReducedMotion()` and scene navigation. A subscriber registered before the scroll driver now sees the new OS preference during notification, so custom renderers can pause and resume without another scroll or resize.
+### Changed
+
+- The release workflow authenticates to npm with GitHub OIDC (Trusted Publishing) instead of a long-lived token, and publishes with provenance. Tests still run on Node 20; the publish step uses Node 24 with npm 11.5.1 or newer. No library code changed.
+
+## 1.24.0 (2026-12-18)
 
 ### Added
 
-- Tested SVG callback recipe and reproducible SVG/rail output comparisons, with explicit lifecycle, accessibility fallbacks and measurement limits.
+- Opt in to real page wheel easing with `smoothScroll` from `scrollvars/smooth`. Choose whole-line input or include vertical trackpad pixels with `mode: 'always'`. Adjust the time-compensated `lerp`, distance multiplier and pixels per line. Existing imports stay unchanged.
+- Compare native scrolling, the two Smooth modes and Lenis in the [Altitude playground](https://scrollvars.dev/smooth/). It includes parallax, a pinned section and live controls. The comparison loads Lenis separately on demand.
+
+## 1.23.1 (2026-12-10)
+
+The 1.23.0 and 1.23.1 tags did not reach npm. Their features and fixes are included in 1.24.0.
+
+### Fixed
+
+- Light tracked content already on screen at load or after a resize when it sits outside the live band and scrolling cannot bring it in, such as a page title entirely above the 25% line. It used to stay at opacity 0. Content that enters by scrolling keeps the 75% / 25% lines.
+
+## 1.23.0 (2026-12-04)
+
+### Added
+
+- Apply liquid type to an existing HTML heading with the opt-in `scrollvars/recipes/liquid-type` import. Toggle progressive blur and refraction independently. Both use the same scroll driver and preserve the native heading.
+
+### Documentation and examples
+
+- Add the Liquid Type pointer-ripple gallery study and downloadable React and vanilla integrations compatible with 1.22.1. Choose ring, drop or stone impacts and layer configurable caustic light across the heading or its container. Four water presets and shareable settings are available in the gallery.
+
+- Document three gooey merge recipes in the package skill and agent guide. The npm package includes runnable indicator bar, draggable HTML field and filtered SVG orbit studies.
+
+## 1.22.1 (2026-11-19)
+
+### Fixed
+
+- Detect accelerated Canvas2D texture uploads that swap red and blue (Firefox/Linux graphics regression). Glass probes once per context and uses an RGBA pixel upload only on affected Canvas2D paths; unaffected contexts retain direct uploads. Source invalidation controls recapture as before. The affected path requires a CPU pixel read per source upload; unchanged scenes and material-only updates reuse their cached texture.
+
+## 1.22.0 (2026-11-16)
+
+### Added
+
+- Slider `align: 'start' | 'center' | 'end'` across vanilla, hooks and React. Navigation, active state, drag settling and loop use the same logical anchor as native snap; center remains the default. `--sd` retains its center-distance meaning for effects. Resolved scroll-padding is measured on layout changes, including border-box resize.
+- Optional `loop` for continuous slider cycling without cloned content, with `rewind` fallback on rails too short to recycle offscreen slides. `rewind` can also be enabled independently for return-to-start navigation. Vanilla, hooks and React kit support both options; defaults remain finite.
+- Slider arrows expose `.sv-disabled` and `aria-disabled` at their physical boundaries, including multi-slide layouts. Unavailable arrows retain keyboard focus and ignore activation. `SliderState.canPrev` and `canNext` expose the same availability for custom controls. Loop/rewind arrows remain available while the rail can scroll.
+
+### Fixed
+
+- Release interrupted slider mouse gestures on window blur, hidden documents and a returning pointer with no buttons pressed. Cancellation restores snap without focusing an unfinished click target.
+- Recover React Slider autoplay after a lost release or document exit, while preserving explicit and keyboard-focus pause.
+- Preserve the first mouse displacement that crosses the drag threshold, so the rail follows the pointer immediately instead of discarding that movement.
+
+## 1.21.0 (2026-11-05)
+
+### Added
+
+- Optional mount-time `points` for Glass: 3–16 normalized vertices defining a strictly convex polygon. The shader uses the supplied edges for clipping, refraction and light, accepts either winding and rejects invalid geometry before resource allocation. The default pentagon is preserved. React remounts when the points array identity changes.
+
+## 1.20.0 (2026-10-28)
+
+### Added
+
+- Optional `scrollvars/glass` (`mountGlass`) and `scrollvars/react/glass` (`Glass`) entry points with `styles/glass.css`. The decorative WebGL overlay refracts an explicit scene texture while readable HTML remains underneath; it does not capture arbitrary DOM children.
+- Adjustable refraction, dispersion, opacity, tint, localized lighting and cached two-pass Gaussian blur. Source updates, resize and blur changes rebuild the necessary textures; position/light updates reuse them. The canvas harness owns pause, visibility, reduced motion and cleanup. Failed WebGL instances hide the decoration and require a remount to retry.
+- Consumer example, API/lifecycle/SSR/packed-import coverage, and a native-browser acceptance fixture. Bundle checks keep the optional renderer out of existing pointer, boot and slider imports. No general frame-rate or GPU-performance improvement is claimed.
 
 ## 1.19.3 (2026-10-26)
 

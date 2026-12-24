@@ -3,7 +3,7 @@
 <script>try{if(localStorage.getItem('sv-motion')==='reduce')document.documentElement.setAttribute('data-sv-motion','reduce')}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23121118'/%3E%3Cpath d='M12 32h16M36 32h16' stroke='%23a78bfa' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>ScrollVars fx: copy-paste scroll effects</title>
-<meta name="description" content="A growing library of scroll, pointer and state effects in Tailwind and CSS. Powered by a 13.1 KB engine. Copy-paste for humans and AIs.">
+<meta name="description" content="A growing library of scroll, pointer and state effects in Tailwind and CSS. Powered by a 14.9 KB engine. Copy-paste for humans and AIs.">
 <style>
   * { box-sizing: border-box; margin: 0; }
   :root { --ink:#0d1611; --surface:#14211a; --line:rgba(232, 239, 230,.09);
@@ -153,13 +153,17 @@
         <a href="gsap-scrub.html">GSAP timeline under scrub</a>
         <a href="three-scene.html">Three.js scene on the pin</a>
       </details>
+      <details open><summary>WebGL</summary>
+        <a href="glass.html">Glass</a>
+      </details>
+      <details open><summary>Pointer</summary>
+        <a href="liquid-ripple.html">Liquid Type · Pointer ripples</a>
+        <a href="pointer-tilt.html">Pointer tilt</a>
+        <a href="cube-windows.html">Cube windows</a>
+      </details>
       <details open><summary>Text</summary>
         <a href="split-reveal.html">Split reveal</a>
         <a href="rotating-words.html">Rotating words</a>
-      </details>
-      <details open><summary>Pointer</summary>
-        <a href="pointer-tilt.html">Pointer tilt</a>
-        <a href="cube-windows.html">Cube windows</a>
       </details>
       <details open><summary>Sliders</summary>
         <a href="coverflow-slider.html">Coverflow slider</a>
@@ -197,15 +201,20 @@
     <a class="fxlink" href="gsap-scrub.html"><b>GSAP timeline under scrub</b><span>Author the choreography in GSAP, let ScrollVars drive it. One listener, one writer.</span></a>
     <a class="fxlink" href="three-scene.html"><b>Three.js scene on the pin</b><span>A WebGL scene scrubbed by scroll. The canvas harness runs the lifecycle, Three renders.</span></a>
   </div>
+  <h2 class="fxcat">WebGL</h2>
+  <div class="grid">
+    <a class="fxlink" href="glass.html"><b>Glass</b><span>Refract a graphic through a moving glass edge, with adjustable Gaussian blur and a localized highlight.</span></a>
+  </div>
+  <h2 class="fxcat">Pointer</h2>
+  <div class="grid">
+    <a class="fxlink" href="liquid-ripple.html"><b>Liquid Type · Pointer ripples</b><span>Move through the letters to leave a wake. Click or tap to send a wave outwards.</span></a>
+    <a class="fxlink" href="pointer-tilt.html"><b>Pointer tilt</b><span>Cards tilt toward the cursor with a moving glare. One delegated listener.</span></a>
+    <a class="fxlink" href="cube-windows.html"><b>Cube windows</b><span>A box turns in 3D as the section scrolls by and tilts to the pointer; its outline becomes the clip-path of the photo inside. The photo itself never moves.</span></a>
+  </div>
   <h2 class="fxcat">Text</h2>
   <div class="grid">
     <a class="fxlink" href="split-reveal.html"><b>Split reveal</b><span>A headline broken into words, each rising on its own beat, SplitText without the engine.</span></a>
     <a class="fxlink" href="rotating-words.html"><b>Rotating words</b><span>One word exits up, the next rises from below. A clipped column on one variable.</span></a>
-  </div>
-  <h2 class="fxcat">Pointer</h2>
-  <div class="grid">
-    <a class="fxlink" href="pointer-tilt.html"><b>Pointer tilt</b><span>Cards tilt toward the cursor with a moving glare. One delegated listener.</span></a>
-    <a class="fxlink" href="cube-windows.html"><b>Cube windows</b><span>A box turns in 3D as the section scrolls by and tilts to the pointer; its outline becomes the clip-path of the photo inside. The photo itself never moves.</span></a>
   </div>
   <h2 class="fxcat">Sliders</h2>
   <div class="grid">
@@ -226,7 +235,7 @@
 </main>
 </div>
 <footer class="fx">
-  <div><b>ScrollVars</b> v1.19.3. One scroll listener in, CSS variables out. MIT.</div>
+  <div><b>ScrollVars</b> v1.24.1. One scroll listener in, CSS variables out. MIT.</div>
   <div><a href="../">demo</a> · <a href="../bench/">bench</a> · <a href="llms.txt">llms.txt</a> · <a href="registry.json">registry</a></div>
 </footer>
 <script>(()=>{const q=matchMedia('(max-width:919px)'),n=document.querySelector('.fxnav'),f=()=>n.toggleAttribute('open',!q.matches);f();q.addEventListener('change',f)})()</script>

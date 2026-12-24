@@ -1674,7 +1674,7 @@ const MIN_EXAMINED = 1
   settled('sticky-steps: on mount the non-active shots are inert + aria-hidden (scene 0 is active)', before)
 
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
-  await new Promise((r) => setTimeout(r, 100))
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const reduced = await readShots()
   check(
     'sticky-steps: switching to prefers-reduced-motion: reduce LIVE drops inert/aria-hidden from every shot',
@@ -1683,7 +1683,7 @@ const MIN_EXAMINED = 1
   )
 
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }])
-  await new Promise((r) => setTimeout(r, 100))
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   const restored = await readShots()
   settled('sticky-steps: switching back restores inert + aria-hidden on the non-active shots', restored)
 

@@ -275,3 +275,14 @@ if (isMain) {
   copyFileSync(join(root, 'styles', 'scoped.css'), join(root, 'demo', 'bench', 'scoped.css'))
   console.log('bench/scoped.css copied from styles/scoped.css')
 }
+
+// Keep the optional wheel engine out of the gallery's shared entry.
+// The comparison loads its pinned Lenis reference only when selected.
+if (isMain) {
+  const { buildSync } = await import('esbuild')
+  const dir = join(root, 'demo', 'smooth')
+  buildSync({
+    entryPoints: [join(dir, 'scene.js')], outfile: join(dir, 'playground.js'),
+    bundle: true, format: 'esm', minify: true, target: 'es2020', external: ['./lenis-1.3.30.js'],
+  })
+}

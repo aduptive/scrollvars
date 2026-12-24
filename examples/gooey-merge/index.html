@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5ee">
+<title>Fusão de formas · ScrollVars</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="study.css?v=campo-2">
+<script type="module" src="study.js"></script>
+</head>
+<body>
+<main>
+  <header class="mast"><p>ScrollVars <span>/</span> Estudos de movimento</p><a href="https://forevercomponents.com/components/svg-animations/gooey-merge/">Referência ↗</a></header>
+  <h1>Fusão de <em>formas.</em></h1>
+  <section class="feature" aria-labelledby="bar-title">
+    <header class="section-head"><h2 id="bar-title">Barra de indicadores</h2><span>SVG · curvas Bézier</span></header>
+    <svg class="bar" viewBox="0 0 1000 338" role="img" aria-labelledby="bar-desc">
+      <title id="bar-desc">Barra da referência: população mundial, 7,3 bilhões; com deficiência visual, 3,7%; destaque de 285 milhões. Valores ilustrativos.</title>
+      <g fill="#152c4a"><path id="bridges"/><circle id="disc-a"/><circle id="disc-b"/><circle id="disc-c"/></g>
+      <g class="bar-type" text-anchor="middle" fill="#fff">
+        <g id="label-a"><text class="number" y="4">7,3</text><text class="unit" y="39">bilhões</text><text class="note" y="66">População mundial</text></g>
+        <g id="label-b"><text class="number" y="10">3,7%</text><text class="note" y="56">Com deficiência visual</text></g>
+        <g id="equals"><circle r="17" fill="#b85411"/><text y="7" class="equal-text">=</text></g>
+        <g id="label-c"><circle r="82" fill="#bd5813"/><text class="number result" y="12">285</text><text class="unit small" y="43">milhões</text></g>
+      </g>
+    </svg>
+    <div class="bar-controls"><button id="replay" type="button">Repetir fusão</button><label for="fusion">Fusão</label><input id="fusion" type="range" min="0" max="100" value="100"></div>
+    <p class="caption">Valores da referência visual, usados aqui para demonstrar o movimento.</p>
+  </section>
+  <div class="pair">
+    <section class="experiment" aria-labelledby="field-title">
+      <header class="section-head"><h2 id="field-title">Campo magnético</h2><span>Divs + SVG</span></header>
+      <div class="field" tabindex="0" role="group" aria-label="Campo magnético. Toque, arraste ou use as setas para mover a gota menor.">
+        <div class="particles" aria-hidden="true">
+          <svg class="field-bridge" viewBox="0 0 100 52.356" preserveAspectRatio="none"><path/></svg>
+          <div class="mass"></div><div class="drop"></div>
+        </div>
+      </div>
+      <p>Arraste a gota menor para perto da maior e afaste de novo. As setas também movem a gota.</p>
+    </section>
+    <section class="experiment" aria-labelledby="orbit-title">
+      <header class="section-head"><h2 id="orbit-title">Órbita líquida</h2><span>SVG · círculos</span></header>
+      <div class="orbit-stage"><svg class="orbit" viewBox="0 0 420 220" aria-hidden="true">
+        <g filter="url(#liquid-svg)" fill="#abedcc">
+          <circle cx="210" cy="110" r="31"/>
+          <g transform="translate(210 110)" id="satellites"></g>
+        </g>
+      </svg></div>
+      <div class="orbit-controls"><button id="orbit-toggle" type="button">Pausar órbita</button></div>
+    </section>
+  </div>
+</main>
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <filter id="liquid-svg" x="0" y="0" width="420" height="220" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="7"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -8"/></filter>
+</defs></svg>
+</body>
+</html>

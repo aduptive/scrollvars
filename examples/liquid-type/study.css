@@ -1,0 +1,20 @@
+:root { --paper: #103416; --ink: #f8fb20; color-scheme: dark; background: var(--paper); color: var(--ink); font: 100%/1.4 system-ui,sans-serif }
+* { box-sizing: border-box }
+body { margin: 0 }
+header { margin: 0 5vw; padding: 1.2rem 0; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid #607452; color: #e0e6ce }
+header strong { font-size: 1.1rem; letter-spacing: -.05em }
+header span,button,.lead { font-size: .8125rem }
+.lead { height: 51vh; height: 51svh; display: grid; align-items: start; padding: .5rem 5vw; color: #ced7be }
+main { padding-bottom: 95vh }
+.scene { position: relative; text-align: center }
+h1 { padding: 1rem 0; margin: 0; font-family: "Arial Black", "Avenir Next Condensed", Impact, system-ui,sans-serif; font-size: clamp(1.5rem,8.4vw,7.6rem); font-weight: 900; line-height: 1.1; color: var(--ink) }
+.controls { position: fixed; bottom: max(1rem, env(safe-area-inset-bottom)); right: max(4vw, env(safe-area-inset-right)); display: flex; gap: .375rem; z-index: 2 }
+button { min-height: 2.75rem; border: 1px solid #839378; border-radius: 2rem; padding: .6rem 1rem; background: var(--paper); color: #ecf1df; cursor: pointer }
+button[aria-pressed]::before { content: ''; display: inline-block; width: .5rem; height: .5rem; margin-right: .4rem; border: 1px solid currentColor; border-radius: 50% }
+button[aria-pressed=true]::before { border-color: var(--ink); background: var(--ink) }
+button:focus-visible { outline: .18rem solid white; outline-offset: .2rem }
+@media(max-width:40rem){ .lead { height: 62vh; height: 62svh } }
+@media(prefers-reduced-motion:reduce){#refraction {display:none}}
+
+.controls { max-width: 92vw; flex-wrap: wrap; justify-content: flex-end }
+.controls output:not(:empty) { position: absolute; bottom: calc(100% + .5rem); right: 0; width: max-content; max-width: 88vw; border-radius: .5rem; padding: .5rem .8rem; color: #ecf1df; background: var(--paper); font-size: .85rem }

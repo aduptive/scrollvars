@@ -1915,3 +1915,67 @@ the shipped stylesheet and the same authored height. Use `--gates` for geometry
 and fallback checks only; `--browser=chromium|firefox|webkit` selects one engine.
 See [results and limitations](RAIL-CALLBACK.md). The direct fixture supports the
 default rail start only and does not replace the gallery preset or pin helper.
+## Optional wheel smoothing
+
+From the repository root, build the package and install the harness browsers as above.
+Run `node demo/bench/harness/smooth-gate.mjs` for browser behavior. Set
+`BROWSERS=chromium` to select one engine.
+
+For the comparison, pass the path to an external Lenis 1.3.30 ESM file.
+A second, optional argument points to a clean baseline build's `dist` directory.
+The script checks that the minified `track` bundle is byte-identical when
+smoothing is omitted.
+
+```sh
+node demo/bench/harness/smooth-compare.mjs "$LENIS_ENTRY" "$BASELINE_DIST"
+```
+
+The JSON reports minified and gzip bytes, then two separate input tests.
+
+- Synthetic line events use a controlled frame clock at 60 and 120 Hz. Start
+  at 1000 px, send six lines, reverse after 50 ms and sample for 500 ms.
+  Both integrations use 0.35. Line normalization and interpolation differ.
+  Scripted events have no native default action, so this test compares only
+  the smoothers.
+- Real browser wheel events use pixels in this fixture. Send 12 steps of
+  +120 px, then 12 of −120 px, at the cadence of Playwright's wheel input.
+  Each of six rounds reverses the order of the four modes. Every fixture
+  tracks the same sticky content. Both active smoothers use `lerp: 0.1`.
+  Lenis accepts vertical deltas of at least 40 px and resets on reversal.
+  The visual playground uses the standard Lenis wheel handling instead.
+- Each run asserts 24 cancellations for Always and Lenis, zero for native
+  and Discrete. The latter two must hit 2440 px and return to 1000 px.
+  Active modes must have eased the approach and reversed. The final sample
+  is taken after at least 120 ms of tail and may precede full settlement.
+- FPS is the frame sample rate during input. Frame p95 and slow frame counts
+  (over 25 ms) include the tail. Latency and reversal use event delivery to
+  first observed position change, in ms. Compositor scrolling can precede
+  event delivery, and a callback registered after the sampler can be visible
+  a frame later. CPU figures are Chrome main-thread task, script, style and
+  layout durations in ms, including instrumentation. They overlap.
+  Use `CHROME=/path/to/chrome` to run a separate installed browser.
+
+Before adoption, check event units with a physical mouse and trackpad, including
+fast flicks and reversals, and compare the first input after an idle gap on
+60 and 120 Hz displays. Test native touch, pinch zoom, inner panels, keyboard,
+hash links and reduced motion on the same page.
+
+### 1.24.0 local comparison, 2026-12-18
+
+Headless Chrome 159.0.8154.110, 1200 × 800, six runs per mode. Medians in
+milliseconds except FPS, count of gaps over 25 ms and gzip bytes. The very
+low native sampling rate and broad first-sample spread make this unsuitable
+for predicting hardware latency or recommending a smoother on speed.
+
+| Input path | FPS | p95 | >25 ms | First | Reverse | Task | Script | Style | Layout | Extra gzip with track |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Native | 14.1 | 136.7 | 40 | 0.1 | 0.0 | 17.6 | 3.0 | 1.4 | 0 | 0 |
+| Discrete (passes pixels through) | 14.1 | 134.1 | 43 | 110.7 | 0.1 | 35.2 | 7.6 | 2.7 | 0 | 1510 |
+| Always | 13.3 | 140.4 | 45.5 | 141.1 | 75.3 | 62.2 | 16.1 | 6.0 | 0 | 1510 |
+| Lenis 1.3.30 | 13.2 | 140.4 | 48.5 | 34.3 | 86.3 | 56.4 | 14.6 | 6.2 | 0 | 6113 |
+
+The first moving sample for Always ranged from 38 to 207 ms, versus 0.4 to
+115 ms for Lenis. All 144 pixel events per active mode were intercepted.
+With simulated line input, Smooth advanced 70 px in 50 ms at both refresh
+rates and reversed on the next frame. The minified baseline bundle remained
+byte-identical at 6034 bytes gzip (esbuild 0.25.12, ES2020, gzip level 9).

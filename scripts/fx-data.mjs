@@ -5,6 +5,8 @@
  * prove that every component compiles and renders with the presets its preview
  * uses. scripts/fx-build.mjs turns this into pages, llms.txt and registry.json.
  */
+import { rippleComponent, rippleEffect } from './fx-lib/liquid-ripple.mjs'
+import { glassComponent, glassEffect } from './fx-lib/glass.mjs'
 import { compileMask3dCore } from './fx-lib/compile-mask3d.mjs'
 
 // The cube-windows recipe's projection math lives in scripts/fx-lib/mask3d-
@@ -836,6 +838,8 @@ useEffect(() => {
   <div ref={stage} className="sv-stage">…</div>
 </Track>`,
   },
+  glassEffect,
+  rippleEffect,
   {
     slug: 'three-scene',
     // what the installed component needs: stylesheets (scrollvars/styles/<x>.css), peer deps, minimum scrollvars
@@ -855,10 +859,19 @@ useEffect(() => {
 <script>addEventListener('load', () => {
   let progress = 0
   let renderer, scene, camera, mesh
-  SVC.mountEffect(document.getElementById('fxthree'), {
+  const canvas = document.getElementById('fxthree')
+  const options = { alpha: true, antialias: true }
+  const context = canvas.getContext('webgl2', options) || canvas.getContext('webgl', options)
+  if (!context) {
+    const message = document.createElement('p')
+    message.textContent = 'This preview needs WebGL.'
+    document.getElementById('fxthree-outer').replaceChildren(message)
+    return
+  }
+  SVC.mountEffect(canvas, {
     context: null, // WebGL owns the canvas; the harness owns the lifecycle
     setup(fx) {
-      renderer = new THREE.WebGLRenderer({ canvas: fx.canvas, alpha: true, antialias: true })
+      renderer = new THREE.WebGLRenderer({ canvas: fx.canvas, context, ...options })
       scene = new THREE.Scene()
       camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
       mesh = new THREE.Mesh(
@@ -1726,6 +1739,8 @@ function Portrait() {
 ]
 
 export const COMPONENTS = {
+  glass: glassComponent,
+  'liquid-ripple': rippleComponent,
   'hero-cinematic': {
     file: 'HeroCinematic.tsx',
     content: `// ScrollVars fx · hero-cinematic

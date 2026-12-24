@@ -1,7 +1,8 @@
 # Publishing happens HERE, never from a laptop: push a version tag and the
-# release only reaches npm if every gate is green. Requires the NPM_TOKEN
-# secret (repo Settings → Secrets → Actions): until it exists, the publish
-# step fails safely and nothing ships.
+# release only reaches npm if every gate is green. Authentication is npm
+# Trusted Publishing (OIDC): npmjs.com → scrollvars → Settings → Trusted
+# Publisher points at aduptive/scrollvars, workflow release.yml. No token
+# secret; until that link exists, the publish step fails safely.
 name: release
 on:
   push:
@@ -9,7 +10,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write   # npm provenance
+  id-token: write   # npm Trusted Publishing (OIDC) and provenance
 
 jobs:
   gates:
@@ -23,13 +24,24 @@ jobs:
       - run: npm run test:packed-unit    # its own step: npm pack rebuilds dist, would race npm test's parallel files
       - run: npm run demo:sync
       - name: generated docs and pages are committed, not hand-patched
-        run: git diff --exit-code -- README.md AGENTS.md demo/llms.txt demo/bench/index.html demo/bench/scrollvars.html demo/fx demo/docs demo/a11y styles.css src/compat/index.ts demo/index.html docs/integration.md docs/guide.md demo/bench/scoped.css skills/scrollvars/SKILL.md
+        run: |
+          changes=$(git status --porcelain --untracked-files=all)
+          if [ -n "$changes" ]; then
+            printf '%s\n' "$changes"
+            exit 1
+          fi
       - run: npm run test:e2e            # progressive-enhancement invariants
         env: { CHROME: /usr/bin/google-chrome }
       - run: if [ -f /etc/apt/apt-mirrors.txt ]; then sudo sed -i 's|http://azure.archive.ubuntu.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' /etc/apt/apt-mirrors.txt; fi
       - run: npx --prefix demo/bench/harness playwright install --with-deps chromium firefox webkit
       - run: npm run test:nonce-hydration
       - run: npm run test:browsers
+      - run: node demo/bench/harness/smooth-gate.mjs
+      - run: node demo/bench/harness/slider-loop-gate.mjs
+      - run: xvfb-run -a node demo/bench/harness/glass-colors-gate.mjs
+        env:
+          GL_HEADFUL: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
       - name: CHANGELOG has an entry for this version
         run: grep -q "^## $(node -p "require('./package.json').version") " CHANGELOG.md
       - name: tag matches package.json version
@@ -66,12 +78,14 @@ jobs:
           name: packed-acceptance-release-${{ github.run_attempt }}
           path: ${{ runner.temp }}/packed-acceptance
           if-no-files-found: warn
-      - name: verify npm publishing account
-        run: npm whoami --registry=https://registry.npmjs.org
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: publish to npm (with provenance)
+      - name: public documentation matches the release files
+        run: npm run docs:check-live
+      # Trusted Publishing needs npm >= 11.5.1 on Node >= 22.14; the gates
+      # above stay on the project's Node 20.
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, registry-url: 'https://registry.npmjs.org' }
+      - run: npm install -g npm@^11.5.1 && npm --version
+      - name: publish to npm (Trusted Publishing, automatic provenance)
         run: npm publish "$SCROLLVARS_TARBALL" --provenance --access public --tag latest --registry=https://registry.npmjs.org
         env:
           SCROLLVARS_TARBALL: ${{ steps.pack.outputs.tarball }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -86,17 +86,17 @@ import { mountEffect } from 'scrollvars/canvas'    // canvas harness ({ context:
 import { debug } from 'scrollvars/debug'           // dev overlay: HUD, markers, perf lint; never ship enabled
 import 'scrollvars/styles.css'                    // all presets, or modular:
 import 'scrollvars/styles/core.css'               // entrances, stagger, drift, spread, native view()-tier (3.1 KB gz)
-// also styles/pin.css (3.4), slider.css (1.6), tilt.css (0.7), state.css (2.3, scroll-driven acts need core too), ui.css (1.5), per page needs; scoped.css (1.0) is opt-in, see Scoped clocks
+// also styles/pin.css (3.4), slider.css (1.7), tilt.css (0.7), state.css (2.3, scroll-driven acts need core too), ui.css (1.5), per page needs; scoped.css (1.0) is opt-in, see Scoped clocks
 ```
 
 <!-- react-imports:start -->
-Isolated consumer bundles of ScrollVars 1.19.3, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
+Isolated consumer bundles of ScrollVars 1.24.1, esbuild 0.25.12, browser ESM/ES2020; React external, CSS excluded. Counts the entry and all static shared chunks, excluding lazy debug chunks. Gzip level 9; bytes, not KB:
 
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
-| `usePointer` | 3965 | 1830 |
-| `ScrollVarsBoot` | 31208 | 10807 |
-| `Slider, Slide` | 16280 | 6482 |
+| `usePointer` | 3965 | 1829 |
+| `ScrollVarsBoot` | 31811 | 11079 |
+| `Slider, Slide` | 21030 | 8320 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
 <!-- react-imports:end -->
@@ -122,6 +122,63 @@ aduptive/scrollvars` (the open agent skills convention, both scan a repo's
 `skills/<name>/SKILL.md`).
 
 ## Recipes
+
+### Optional wheel smoothing
+
+Check for the `scrollvars/smooth` export (1.24.0 or later). Mount once on the client.
+In React, return the cleanup function from an effect, e.g.
+`useEffect(() => smoothScroll({ mode: 'always', lerp: 0.1 }), [])`.
+Keep the usual ScrollVars driver, native document and sticky layout. Never run
+another page smoother alongside it.
+
+```js
+import { smoothScroll } from 'scrollvars/smooth'
+
+const stop = smoothScroll({ mode: 'discrete', lerp: 0.35, multiplier: 1, lineHeight: 16 })
+// Call stop() on unmount. A new mount replaces the old one.
+```
+
+These are the defaults. Choose `discrete` for whole vertical wheel lines.
+Choose `always` with `lerp: 0.1` for a longer glide that also accepts vertical
+pixel and fractional line input, including trackpad momentum. The browser
+reports units, so a mouse may send pixels and a trackpad may send lines.
+A smaller `lerp` (0.01–1) eases more slowly. It is the fraction covered in
+1/60 second, adjusted for elapsed time. Positive `multiplier` scales distance,
+and positive `lineHeight` sets CSS pixels per line.
+
+Diagonal, modified and page-unit input stays native. A rejected burst stays
+native until a 200 ms gap. Mark custom scroll regions with `data-sv-native`.
+Touch, keyboard, navigation, external scrolling and reduced motion interrupt
+a glide. Test nested panels, zoom, first input latency and reversals on actual
+hardware. The first event can wait for a non-passive listener.
+[Compare modes and Lenis](https://scrollvars.dev/smooth/).
+
+### Liquid type
+
+Apply the optional recipe to an existing heading after it mounts. The heading can wrap naturally or use explicit `<br>` breaks. Use uniformly styled left-to-right text over a solid background.
+
+```js
+import { mountLiquidType } from 'scrollvars/recipes/liquid-type'
+
+const effect = mountLiquidType(document.querySelector('h1'), {
+  blur: true,
+  refraction: true,
+})
+```
+
+Refraction defaults to on and blur defaults to off. Call `effect.set({ refraction: false })` to leave only blur on. Each update preserves omitted options. Set both to false for native text. Call `effect.destroy()` on unmount. The recipe creates its decorative canvas, measures glyphs on content, font or size changes, and reuses cached textures during scroll. Reduced motion disables refraction. If WebGL is unavailable, the heading stays readable and `effect.available` is false. See `examples/liquid-type/` for the two controls and physical-device test record.
+
+For cursor and touch input, use the **liquid-ripple** gallery recipe. Its downloadable `LiquidRipple.tsx` and `liquid-ripple.ts` work with ScrollVars 1.22.1. Render `<LiquidRipple as="h1" className="hero-title">Your title</LiquidRipple>` or call `mountLiquidRipple(heading)` from the copied vanilla file. A tap/click emits a radial pulse, while mouse travel makes a short wake. Configure `hover` and `click` independently with `radius` (CSS pixels), `strength` (pixels of displacement), `speed` (multiplier), and `duration` (seconds). Pass the `motion` prop in React, or update a mounted vanilla effect with `effect.set({ click: { duration: 4 } })`. Caustics start disabled. Set `caustics.target` to `text` for highlights clipped to the moving glyphs or `background` for light on the surface. Each click/tap keeps its own wave age. The optional `caustics` group controls brightness, cell scale, drift, sharpness, turbulence, direction and light color. Choose `waterPresets.lagoon`, `.pool`, `.reflections` or `.rings`; each input and lighting layer has an independent `enabled` switch. `click.impact` accepts `ring`, `drop` or `stone`. The React `surfaceSelector` selects an enclosing element for stage-wide light. See `examples/liquid-type/ondas/` for the touch study.
+
+### Gooey merge recipes
+
+Use the three studies in `examples/gooey-merge/` as working references. The source files are available in the repository. Serve the repository root and open `/examples/gooey-merge/` to run all three.
+
+- **Indicator bar (SVG geometry).** Place three circles on one axis. From a single progress value, update their centers and radii. Join adjacent discs with a closed path made of two cubic Bézier curves whose handles follow the circle tangents. Draw the numbers and units in a separate group above the silhouette. The range input and the replay both call `drawBar(p)`. Start replay on first entry with `track(el, { view: false, once: true, onLive })` and draw the settled state for reduced motion.
+
+- **Magnetic field (HTML + SVG bridge).** Paint two circles as HTML divs and position a pointer-transparent SVG over the same box. Convert both centers and radii into viewBox units. Rotate a local bridge path onto the line between centers. Clear the path when one disc contains the other or the distance reaches the release threshold. Clamp inverse-cosine inputs near contact. The demo captures the active pointer and supports arrow keys. This geometry fixed the Safari rendering artifacts seen when filtering the HTML group.
+
+- **Liquid orbit (SVG filter).** Put the core and satellites in one SVG group. Filter that group with a local `feGaussianBlur` (7 viewBox units in the example), followed by `feColorMatrix` with the alpha row `0 0 0 20 -8` and identity RGB rows. Set the filter bounds to cover the visible orbit and use sRGB. Rotate the satellite arms and animate each dot’s distance from the core. Pause offscreen and in hidden tabs, honor reduced motion, and keep labels and the pause control outside the filter.
 
 **Entrance reveal (most common):** wrap the section, mark children.
 ```tsx
@@ -223,9 +280,10 @@ min-width, e.g. `900: 4`; a string with a unit, `'900px'`, is coerced with
 `Number()` and comes out `@media (min-width:NaNpx)`, an invalid query
 that never matches, so keep the key numeric). Chrome customization:
 var knobs (--sv-arrow-*/--sv-dot-*) globally or per instance → stable
-classes (sv-arrow, sv-dot) → prevIcon/nextIcon/renderDot → external UI via
-the ref (full SliderHandle). Also `<Marquee>` (use it where Swiper loop
-would be), `<Accordion>` (native details), `<Modal>` (dialog + sv-pop).
+classes (sv-arrow, sv-dot; unavailable arrows add sv-disabled and aria-disabled="true") → prevIcon/nextIcon/renderDot → external UI via
+the ref (full SliderHandle). Use `<Slider loop>` for circular navigation or
+`<Marquee>` for a continuously moving strip. Also `<Accordion>` (native
+details), `<Modal>` (dialog + sv-pop).
 Lower level: `useSlider()` / `slider(el)`:
 native scroll + snap; slides get `--sd` (signed distance from center) and
 `.sv-active`, so slide animations are pure CSS (`scale: calc(1 - max(var(--sd), -1 * var(--sd)) * .1)`).
@@ -234,7 +292,7 @@ Two return shapes: `slider(el)` returns the handle itself,
 `{ ref, active, next, prev, goTo, handle }`, where `handle` is a ref to
 that same handle for `seek`, `state` and `destroy`. Options: `snap`,
 `drag`, `duration` (glide settle ms), `axis: 'y'`, `onScroll(state)`. State
-has active/count/position/progress/dragging/gliding; container also gets
+has active/count/position/progress/dragging/gliding/canPrev/canNext; container also gets
 `--sv-progress`. Chain sliders unidirectionally (thumbs/controller):
 `slider(main, { onScroll: (s) => thumbs.seek(s.progress) })`: author the
 follower with inline `scroll-snap-type: none` (seek suspends it anyway).
@@ -250,6 +308,36 @@ Discrete flavor: `track(rail, { scenes: n, onScene: (i) => s.goTo(i) })`.
 writes of those outputs without removing existing inline values. Numeric
 state, callbacks, active classes and snap remain available. Default `true`
 preserves existing effects; do not disable it for CSS that reads the clocks.
+
+**Slider alignment:** `slider(el, { align: 'start' })`,
+`useSlider({ align: 'start' })` or `<Slider align="start">`. Values are
+`start`, `center` (default), `end`; start/end follow RTL and the selected axis.
+The engine sets `--sv-align`; use the option, not a conflicting CSS-only snap
+override. Navigation, drag settling, active state, continuous position and loop
+share the anchor. `--sd` remains distance from the viewport center for effects.
+Resolved scroll-padding is measured on layout changes, not every scroll frame;
+match it to visual padding explicitly (percentages use different reference boxes).
+Avoid conflicting per-slide snap alignment/scroll-margin. Finite rails clamp to
+their physical limits: edge cards need extra layout space to reach an otherwise
+unreachable anchor. Several indexes can share an endpoint. Use `goTo(i, false)`
+after attachment to choose an initial card; alignment does not choose its index.
+
+**Slider rewind:** `slider(el, { rewind: true })`, `useSlider({ rewind: true })`
+or `<Slider rewind>` wraps next/previous and keyboard navigation with a return
+glide at either physical end, including multi-slide views. Default `false`;
+autoplay already returns to the start independently. No cloned slides or
+seamless forward loop: native touch/drag, `goTo` and `seek` remain bounded.
+
+**Slider loop:** `slider(el, { loop: true })`, `useSlider({ loop: true })` or
+`<Slider loop>` recycles fully offscreen slides through CSS `order`, compensating
+the scroll position so the visible content stays still. Original nodes, media,
+focus and logical indexes are preserved; nothing is cloned. Arrows, keyboard,
+autoplay and scrolling keep cycling. Loop wheel/drag input retains overshoot at
+the finite rail's boundaries. Requires a regular flex rail in source order with
+at least three slides and a scrollable range of twice the largest slide-plus-gap;
+otherwise it falls back to rewind. `loop` wins over `rewind`. `position` wraps
+in `[0, count)`; `progress` and `seek` still describe the physical scroll range,
+which resets when slides recycle. Use `active`/`goTo` for logical navigation.
 
 **Scroll-snap on the page:** scope it, `proximity` (never `mandatory` on pages
 with pinned sections) and toggle it regionally via `onLive` toggling a class on
@@ -326,6 +414,24 @@ The harness owns resize, DPR cap (2), auto-pause offscreen/hidden tab,
 `fx.reducedMotion` (live), cleanup. Cross scroll into the sim via closure:
 `track(section, { onTravel: (t) => { amplitude = t } })`. Never give an
 ambient canvas its own unmanaged `requestAnimationFrame` loop.
+
+**Optional Glass overlay:** import `Glass` from `scrollvars/react/glass` or
+`mountGlass` from `scrollvars/glass`, plus `scrollvars/styles/glass.css`.
+The required `source(fx)` returns an explicit, loaded same-origin/CORS scene
+texture; arbitrary HTML children are not captured. Keep semantic content below
+the decorative canvas. Use a handle's `update()` in scroll callbacks, never
+React state per frame. Source/size/blur changes invalidate the texture cache;
+position/light changes reuse it. Optional mount-time `points` supplies 3–16
+strictly convex vertices as a flat normalized x/y array in [0, 1], either winding,
+without a closing duplicate. Default position 42 leaves custom points unshifted.
+Keep the React points array stable; identity changes remount. Arbitrary SVG paths
+and concave polygons are unsupported. Omit points for the original pentagon.
+Glass 1.22.1 probes Canvas2D color uploads once per context. On affected GPUs
+it uploads RGBA pixels when the scene texture changes. Reuse the texture for
+position and light updates. WebGL failure hides the overlay; remount to retry. See
+https://github.com/aduptive/scrollvars/blob/main/docs/glass.md and the complete
+`examples/glass.tsx` consumer. Validate the real scene's GPU cost on target
+devices; this optional effect does not inherit the core's benchmark results.
 
 ## SSR / Next.js
 
@@ -457,7 +563,7 @@ that gap. What is left at fifty nodes per box is the price of animating
 through the cascade at all. The authoring rule that keeps a page on the
 cheap side of the curve: keep tracked elements thin, with big static
 content next to the animated element rather than inside it.
-The package ships ~4× less bundle than GSAP + ScrollTrigger; frame delivery
+The package ships ~3× less bundle than GSAP + ScrollTrigger; frame delivery
 and CPU cost depend on the workload. CPU throttling is a synthetic profile,
 not a physical phone. See the benchmark for current results and methodology.
 

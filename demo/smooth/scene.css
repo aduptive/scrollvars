@@ -1,0 +1,54 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #132f39; background: #faf4dc; font: 1rem/1.45 Helvetica, Arial, sans-serif }
+a { color: inherit; text-underline-offset: .2em }
+header, .type p, .stage p, #guide > p, form {
+  font: 600 .75rem/1.4 ui-monospace, monospace; letter-spacing: .065em; text-transform: uppercase;
+}
+header { display: flex; justify-content: space-between; padding: 1.75rem 4vw; position: relative; z-index: 2 }
+header a:first-child { text-decoration: none; letter-spacing: -.05em; text-transform: none; font: bold 1.2rem/1 Arial }
+.sky { height: 105svh; min-height: 34rem; overflow: hidden; position: relative; isolation: isolate;
+  background: linear-gradient(#80bfcd 0%, #ffedbd 60%, #ee9972) }
+.type { position: relative; text-align: center; margin-top: 8svh; z-index: 1 }
+h1, h2 { font: 500 22vw/.84 Georgia, serif; letter-spacing: -.06em; margin: 0; padding-right: .08em }
+h1 { font-size: min(24vw, 32svh) }
+.sun { width: min(25vw, 37svh); aspect-ratio: 1; background: #ff6836; border-radius: 50%; left: 59%; top: 40%; position: absolute }
+.terrain { position: absolute; width: 100%; bottom: 0; height: 60%; z-index: 1; background: center bottom / 100% 100% no-repeat }
+.far { background-image: url('ridge.svg') }
+.near { background-image: url('slope.svg'); height: 46% }
+.pass { color: #faf4dc; background: #132f39 }
+.stage { height: 100svh; min-height: 28rem; display: grid; place-content: center; text-align: center; overflow: clip; position: relative; isolation: isolate }
+.stage h2, #guide h2 { font-size: min(15vw, 23svh) }
+.stage em { color: #ff905e }
+.contours { position: absolute; inset: -40% -20%; z-index: -1;
+  background: repeating-radial-gradient(ellipse at 75% 45%, transparent 0 1.75rem, #8cc7bd38 1.78rem 1.83rem) }
+#guide { padding: 12svh 6vw max(30svh, 14rem); min-height: 100svh }
+.notes { margin: 3rem 0 0 auto; max-width: 34rem; font-size: clamp(1.1rem, 2vw, 1.45rem) }
+form:not([hidden]) { display: flex; position: fixed; z-index: 3; bottom: 1.2rem; left: 50%; transform: translateX(-50%);
+  border: .0625rem solid #132f39; padding: 1rem 1.35rem; gap: 1.6rem; align-items: center; background: #faf4dc;
+  box-shadow: 0 .25rem 1.25rem #132f3926; border-radius: .85rem; width: min(94%, 47rem) }
+label { flex: 1; min-width: 0 }
+label:first-child { flex: 1.4 }
+select, input { display: block; width: 100%; height: 1.9rem; margin: .2rem 0 0; color: inherit; accent-color: #bc4116; cursor: pointer }
+select { background: transparent; border: 0; font: 600 .95rem Arial }
+output { float: right; color: #a6360e }
+#status { flex: 1; text-align: center; text-wrap: balance; font-size: .7rem }
+@media (max-width: 46rem) {
+  header span { display: none }
+  .type { margin-top: 15svh }
+  .type p { font-size: .62rem }
+  .sun { width: 42vw; left: 48% }
+  .terrain { background-size: 165% 100%; height: 53% }
+  .near { height: 40% }
+  form:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem 1.2rem; padding: .75rem; bottom: .6rem }
+  label:first-child { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between }
+  select { width: auto; margin: 0; font-size: 1rem }
+  #status { grid-column: 1 / -1 }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 32rem) {
+  .sv-on .pass { height: 225svh }
+  .sv-on .stage { position: sticky; top: 0 }
+  .type { translate: 0 calc((var(--sv-t, .5) - .5) * 35svh) }
+  .far { translate: 0 calc((var(--sv-t, .5) - .5) * 22svh) }
+  .contours { transform: rotate(calc(var(--sv-pin, 0) * -35deg)) scale(calc(1 + var(--sv-pin, 0) * .25)) }
+  .stage h2 { translate: 0 calc((.5 - var(--sv-pin, .5)) * 16svh) }
+}
