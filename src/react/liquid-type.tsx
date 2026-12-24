@@ -7,7 +7,7 @@ import { mountLiquidType, type LiquidType as LiquidEffect, type LiquidTypeOption
 export interface LiquidTypeProps extends LiquidTypeOptions {
   /** One HTML heading, rendered directly or by a server/CMS component. */
   children: ReactNode
-  /** Selector for an enclosing scroll panel, resolved when the heading mounts. Defaults to the document. */
+  /** Selector for the scroll panel enclosing this wrapper, resolved when the heading mounts. Defaults to the document. */
   scrollRoot?: string
 }
 
@@ -17,14 +17,14 @@ const PENDING_MS = 100
 // React marks every host element it has hydrated or created with this key (React 17+).
 const hasFiber = (node: object) => Object.keys(node).some(key => key.startsWith('__reactFiber$'))
 
-/** True when a dehydrated Suspense (`$`, `$?`, `$!`) or Activity (`&`) boundary opens before `node`. */
+/** True when a dehydrated Suspense (`$`, `$?`, `$!`, `$~`) or Activity (`&`) boundary opens before `node`. */
 function insideBoundary(node: Node): boolean {
   let depth = 0
   for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
     if (sibling.nodeType !== 8) continue
     const data = (sibling as Comment).data
     if (data === '/$' || data === '/&') depth++
-    else if (data === '$' || data === '$?' || data === '$!' || data === '&') {
+    else if (data === '$' || data === '$?' || data === '$!' || data === '$~' || data === '&') {
       if (depth === 0) return true
       depth--
     }
@@ -47,10 +47,11 @@ function hydrated(heading: HTMLElement, container: HTMLElement): boolean {
   return !insideBoundary(top)
 }
 
-function resolveRoot(heading: HTMLElement, selector: string | undefined): HTMLElement | undefined | null {
+/** The panel encloses the wrapper, so the match starts above it and never selects the wrapper or its content. */
+function resolveRoot(container: HTMLElement, selector: string | undefined): HTMLElement | undefined | null {
   if (!selector) return undefined
   try {
-    return heading.closest<HTMLElement>(selector) ?? undefined
+    return container.parentElement?.closest<HTMLElement>(selector) ?? undefined
   } catch (error) {
     reportFailure(error)
     return null
@@ -98,7 +99,7 @@ export function LiquidType({ children, blur = false, refraction = true, scrollRo
         effect.current?.destroy()
         effect.current = undefined
         heading = next
-        const root = next && resolveRoot(next, scrollRoot)
+        const root = next && resolveRoot(container, scrollRoot)
         if (next && root !== null) effect.current = mountLiquidType(next, { ...options.current, root })
       } catch (error) {
         release()

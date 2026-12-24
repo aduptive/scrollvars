@@ -65,7 +65,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
     page.on('pageerror', error => errors.push(error.message))
     await page.setContent(`
       <div class="panel" style="height:300px;overflow:auto;margin-top:100px;border-top:7px solid">
-        <div style="height:600px"></div><div id="app"></div><div style="height:900px"></div>
+        <div style="height:600px"></div><section id="app"></section><div style="height:900px"></div>
       </div><div id="hydrate"></div><div id="sibling"></div><div id="injected"></div><div id="broken"></div>`)
     await page.addScriptTag({ content: script })
     const result = await page.evaluate(async () => {
@@ -81,7 +81,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       }
       const states = {}
 
-      const wrapper = { blur: true, scrollRoot: '.panel' }
+      const wrapper = { blur: true, scrollRoot: 'div' }
       const view = Liquid.render(app, { wrapper, key: 'a', text: 'First title' })
       await frame()
       const first = app.querySelector('h2')
@@ -110,7 +110,15 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       states.panelResize = uniform(canvas, 'viewport') === panel.clientHeight
       panel.style.height = '300px'
       await frame()
-      view.update({ wrapper: { scrollRoot: '.panel', blur: false, refraction: false }, key: 'a', text: 'First title' })
+      panel.style.paddingBottom = '200px'
+      await frame()
+      panel.scrollTop = 515
+      await frame()
+      const paddedTop = first.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop
+      states.panelPadding = uniform(canvas, 'viewport') === panel.clientHeight && Math.abs(uniform(canvas, 'top') - paddedTop) < 1.5
+      panel.style.paddingBottom = ''
+      await frame()
+      view.update({ wrapper: { scrollRoot: 'div', blur: false, refraction: false }, key: 'a', text: 'First title' })
       await frame()
       states.modesOff = canvas.hidden && canvases(app) === 1 && uniform(canvas, 'blurText') === false
       view.update({ wrapper, key: 'a', text: 'First title' })
@@ -172,7 +180,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
     })
     assert.deepEqual(errors, [], engine.name() + ' page errors')
     assert(Object.values(result).every(Boolean), engine.name() + ': ' + JSON.stringify(result))
-    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, one panel read per frame, panel resize, delayed hydration, suspending sibling, injected markup, failure containment passed')
+    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, one panel read per frame, panel resize and padding, generic selector, delayed hydration, suspending sibling, injected markup, failure containment passed')
   } finally {
     await browser.close()
   }

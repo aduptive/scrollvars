@@ -84,7 +84,10 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
   const initialPosition = heading.style.position
   const positioned = getComputedStyle(heading).position === 'static'
   const observer = new ResizeObserver(resize)
-  const rootObserver = root && new ResizeObserver(() => { rootHeight = root.clientHeight })
+  // clientHeight spans the padding box: watch the border box (padding on content-box panels)
+  // and the content box (padding on border-box panels, a scrollbar appearing).
+  const measureRoot = () => { if (root) rootHeight = root.clientHeight }
+  const rootObservers = root ? [new ResizeObserver(measureRoot), new ResizeObserver(measureRoot)] : []
   const mutations = new MutationObserver(records => {
     if (!active) return
     // Replacing textContent also removes the decorative canvas.
@@ -101,7 +104,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     active = false
     mounted.delete(heading)
     observer.disconnect()
-    rootObserver?.disconnect()
+    for (const each of rootObservers) each.disconnect()
     mutations.disconnect()
     stopTrack?.()
     stopMotion?.()
@@ -225,7 +228,10 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     heading.append(canvas)
     resize()
     observer.observe(heading)
-    if (root) rootObserver?.observe(root)
+    if (root) {
+      rootObservers[0].observe(root, { box: 'border-box' })
+      rootObservers[1].observe(root)
+    }
     mutations.observe(heading, { subtree: true, childList: true, characterData: true })
     document.fonts?.addEventListener('loadingdone', resize)
     stopTrack = track(heading, { root, view: false, onTravel(t) {
