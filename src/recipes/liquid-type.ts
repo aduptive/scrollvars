@@ -60,7 +60,9 @@ const mounted = new WeakMap<HTMLElement, LiquidType>()
 /** Enhance an existing, uniformly styled LTR heading on a solid background. */
 export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions & { root?: HTMLElement } = {}): LiquidType {
   const { root } = options
-  const viewportHeight = () => root?.clientHeight ?? window.innerHeight
+  // Panel height is measured on resize, never inside the driver's write-phase callbacks.
+  let rootHeight = root?.clientHeight ?? 0
+  const viewportHeight = () => root ? rootHeight : window.innerHeight
   mounted.get(heading)?.destroy()
   const canvas = document.createElement('canvas')
   const source = document.createElement('canvas')
@@ -82,6 +84,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
   const initialPosition = heading.style.position
   const positioned = getComputedStyle(heading).position === 'static'
   const observer = new ResizeObserver(resize)
+  const rootObserver = root && new ResizeObserver(() => { rootHeight = root.clientHeight })
   const mutations = new MutationObserver(records => {
     if (!active) return
     // Replacing textContent also removes the decorative canvas.
@@ -98,6 +101,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     active = false
     mounted.delete(heading)
     observer.disconnect()
+    rootObserver?.disconnect()
     mutations.disconnect()
     stopTrack?.()
     stopMotion?.()
@@ -221,6 +225,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     heading.append(canvas)
     resize()
     observer.observe(heading)
+    if (root) rootObserver?.observe(root)
     mutations.observe(heading, { subtree: true, childList: true, characterData: true })
     document.fonts?.addEventListener('loadingdone', resize)
     stopTrack = track(heading, { root, view: false, onTravel(t) {

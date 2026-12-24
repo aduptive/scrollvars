@@ -92,6 +92,24 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       const expectedTop = first.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop
       states.panelViewport = uniform(canvas, 'viewport') === panel.clientHeight
       states.panelTop = Math.abs(uniform(canvas, 'top') - expectedTop) < 1.5
+      // The driver measures the panel once per frame; the effect must not read it again.
+      const clientHeight = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight').get
+      let reads = 0
+      Object.defineProperty(panel, 'clientHeight', { configurable: true, get() { reads++; return clientHeight.call(this) } })
+      await frame()
+      reads = 0
+      panel.scrollTop = 520
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      states.panelReadOncePerFrame = reads === 1
+      delete panel.clientHeight
+      panel.style.height = '260px'
+      await frame()
+      panel.scrollTop = 510
+      await frame()
+      states.panelResize = uniform(canvas, 'viewport') === panel.clientHeight
+      panel.style.height = '300px'
+      await frame()
       view.update({ wrapper: { scrollRoot: '.panel', blur: false, refraction: false }, key: 'a', text: 'First title' })
       await frame()
       states.modesOff = canvas.hidden && canvases(app) === 1 && uniform(canvas, 'blurText') === false
@@ -154,7 +172,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
     })
     assert.deepEqual(errors, [], engine.name() + ' page errors')
     assert(Object.values(result).every(Boolean), engine.name() + ': ' + JSON.stringify(result))
-    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, delayed hydration, suspending sibling, injected markup, failure containment passed')
+    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, one panel read per frame, panel resize, delayed hydration, suspending sibling, injected markup, failure containment passed')
   } finally {
     await browser.close()
   }
