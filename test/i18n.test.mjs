@@ -93,6 +93,10 @@ test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
     '<Foo prevLabel="Previous" />': 'Previous',
     "<b>{[p.a, p.b].join(' of ')}</b>": ' of ',
     "<b aria-label={(() => { return ['Close', 'Open'][p.i] })()} />": ['Close', 'Open'],
+    "<Slider labels={{ prev: 'Back', status: 'Slide {current} of {total}' }} />": ['Back', 'Slide {current} of {total}'],
+    "<ScrollVarsLabels labels={{ marquee: { pause: 'Stop' } }}>{p.c}</ScrollVarsLabels>": 'Stop',
+    "<button>{p.items.map((item) => item.paused ? 'Play' : 'Pause')}</button>": ['Play', 'Pause'],
+    '<Tip content="Copy" closeText="Close" />': ['Copy', 'Close'],
   })
   for (const [jsx, text] of Object.entries(caught)) assert.deepEqual(scan(`export const A = (p) => ${jsx}`), [text].flat(), jsx)
   assert.deepEqual(scan("export const f = (c) => ({ 'aria-roledescription': c.props['aria-roledescription'] ?? 'slide' })", 'f.ts'), ['slide'])
@@ -100,6 +104,7 @@ test('i18n: the tripwire catches every spelling of a hard-coded text', () => {
   assert.deepEqual(scan("export const f = (el) => { el.textContent = 'Close all' }", 'f.ts'), ['Close all'])
   assert.deepEqual(scan("export const f = () => announceError('Something went wrong')", 'f.ts'), ['Something went wrong'])
   assert.deepEqual(scan("export const f = (el) => { el.title = 'Close' }", 'f.ts'), ['Close'])
+  assert.deepEqual(scan("export const f = (el) => el.append('Paused')", 'f.ts'), ['Paused'])
   assert.deepEqual(scan("export function A({ label = 'Close' }) { return <b aria-label={label} /> }"), ['Close'])
   // a regex holding a quote does not hide the text after it
   assert.deepEqual(scan('const r = /"/\nexport const A = () => <b>Hello world</b>'), ['Hello world'])
@@ -111,6 +116,10 @@ export const B = (p) => <i aria-label={p.dir === 'rtl' ? p.labels.next : p.label
 export const C = (p) => <b aria-labelledby="id1 id2" aria-label={p.labels?.[p.paused ? 'play' : 'pause']}
   title={\`\${p.dir === 'rtl' ? p.labels.next : p.labels.prev} (\${p.count})\`}>
   {splitParts(p.word, 'char').map((c) => <i key={c}>{c}</i>)}</b>
+export const D = (p) => <><button aria-label={['rtl', 'auto'].includes(p.dir) ? p.labels.next : p.labels.prev}
+  type="submit" value="next" /><input type="hidden" value="next" />
+  <img srcSet="a.jpg 1x, b.jpg 2x" sizes="(min-width: 640px) 50vw" alt={p.alt} /></>
+export const q = (ref) => ref.current?.querySelector('button, a[href]')
 export const g = (el) => { el.style.transition = 'opacity 0.3s ease'; el.className = 'sv-a sv-b' }
 export const h = () => CSS.supports('animation-timeline: view()') || fail(new TypeError('bad thing happened'))
 export const f = (el) => el.querySelector('button span')`), [])

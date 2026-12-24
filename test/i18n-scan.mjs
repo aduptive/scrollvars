@@ -3,17 +3,22 @@
 // acorn parses the result, so every literal is judged by where it sits in the
 // tree, not by how it is spelled.
 // ponytail: out of reach by design: a value reached only through a variable
-// (const t = 'Close'; title={t}), and a bare single word passed to a helper
-// inside a child (plural(n, 'slides')), which reads like a mode token.
+// (const t = 'Close'; title={t}) or a dictionary under a key outside NAMED
+// ({ close: 'Close' } not under labels), and a bare single word passed
+// directly to a helper inside a child (plural(n, 'slides')), which reads like
+// a mode token (splitParts(word, 'char')). The exemption lists are closed:
+// a new developer helper (warn('two words')) needs an entry here.
 import { parse } from 'acorn'
 import { transformSync } from 'esbuild'
 
 // Props and attributes whose value a person or a screen reader receives.
-const NAMED = /^(?:aria-(?:label|roledescription|valuetext|placeholder|description|errormessage|braillelabel)|title|alt|placeholder|label|children|value|\w+Label)$/
+const NAMED = /^(?:aria-(?:label|roledescription|valuetext|placeholder|description|errormessage|braillelabel)|title|alt|placeholder|label|labels|children|content|tooltip|caption|heading|message|description|\w+Label|\w+Text)$/
 // Props that hold markup tokens or styles, never text for a person.
-const MARKUP = /^(?:className|class|role|style|id|type|rel|key|href|src|htmlFor|name|sandbox|__html|data-[\w-]+|aria-(?:hidden|live|pressed|expanded|controls|current|atomic|haspopup|labelledby|describedby|owns|relevant|disabled|modal|orientation))$/
+const MARKUP = /^(?:className|class|role|style|id|type|rel|key|href|src|htmlFor|name|sandbox|__html|srcSet|sizes|media|loading|decoding|target|autoComplete|fontFamily|data-[\w-]+|aria-(?:hidden|live|pressed|expanded|controls|current|atomic|haspopup|labelledby|describedby|owns|relevant|disabled|modal|orientation))$/
 // Calls whose string arguments are for developers or the DOM, not the page.
-const NOT_TEXT = /^(?:console\.\w+|reportFailure|reportError|Error|CSS\.supports|\w+\.(?:querySelector(?:All)?|matches|closest|getElementById|setProperty|getPropertyValue|removeProperty|addEventListener|removeEventListener|getAttribute|removeAttribute|hasAttribute|toggleAttribute|dispatchEvent)|matchMedia|window\.matchMedia|\w+(?:\.\w+)*\.classList\.(?:add|remove|toggle|contains|replace))$/
+const NOT_TEXT = /^(?:console\.\w+|reportFailure|reportError|Error|CSS\.supports|(?:[\w$]+\.)+(?:querySelector(?:All)?|matches|closest|getElementById|setProperty|getPropertyValue|removeProperty|addEventListener|removeEventListener|getAttribute|removeAttribute|hasAttribute|toggleAttribute|dispatchEvent)|(?:window\.)?matchMedia|(?:[\w$]+\.)*classList\.(?:add|remove|toggle|contains|replace)|(?:[\w$]+\.)*style\.(?:setProperty|removeProperty))$/
+// Calls whose string arguments become text on the page.
+const TEXT_CALL = /(?:^|\.)(?:append|prepend|replaceChildren|insertAdjacentText|createTextNode)$/
 // DOM properties that put text on the page.
 const TEXT_PROP = /^(?:textContent|innerText|innerHTML|outerHTML|title|ariaLabel|placeholder|alt)$/
 
@@ -34,9 +39,15 @@ const nameOf = (node) => {
     return object ? `${object}.${node.property.name}` : node.property.name
   }
   if (node.type === 'ThisExpression') return 'this'
+  if (node.type === 'ChainExpression') return nameOf(node.expression)
   return ''
 }
 const keyOf = (prop) => (prop.computed ? '' : nameOf(prop.key))
+// value is text only on <input type="button|submit|reset">; elsewhere
+// (a <button value>, a hidden input) it is form data
+const buttonValue = (prop, object, call) => keyOf(prop) === 'value' && object?.type === 'ObjectExpression'
+  && call?.type === 'CallExpression' && isCreateElement(call) && call.arguments[0]?.value === 'input'
+  && object.properties.some((p) => p.type === 'Property' && keyOf(p) === 'type' && /^(?:button|submit|reset)$/.test(p.value.value))
 const isCreateElement = (call) => /(?:^|\.)createElement$/.test(nameOf(call.callee))
 
 // Every string literal and template chunk, with its chain of [node, edge].
@@ -69,10 +80,13 @@ function classify(path) {
   for (let i = path.length - 1; i >= 0; i--) {
     const [node, through, index] = path[i]
     if (node.type === 'MemberExpression' && through === 'property') return { kind: 'skip' } // labels[a ? 'x' : 'y']
+    // a predicate is never shown: ['rtl', 'auto'].includes(dir) ? a : b
+    if ((node.type === 'ConditionalExpression' || node.type === 'IfStatement') && through === 'test') return { kind: 'skip' }
     if (node.type === 'Property' && through === 'value') {
       const key = keyOf(node)
       if (MARKUP.test(key)) return { kind: 'skip' }
-      if (NAMED.test(key)) return { kind: 'text', viaCall }
+      if (NAMED.test(key) || buttonValue(node, path[i - 1]?.[0], path[i - 2]?.[0])) return { kind: 'text', viaCall }
+      // a key inside an inline dictionary (labels={{ slider: { prev } }}) keeps climbing to `labels`
     }
     if (node.type === 'AssignmentPattern' && through === 'right') {
       const key = nameOf(node.left)
@@ -92,7 +106,10 @@ function classify(path) {
         return index === 1 && NAMED.test(attr) ? { kind: 'text', viaCall } : { kind: 'skip' }
       }
       if (NOT_TEXT.test(callee)) return { kind: 'skip' }
-      viaCall = true
+      if (TEXT_CALL.test(callee)) return { kind: 'text', viaCall }
+      // only a direct argument can be a mode token; a callback's return
+      // value (items.map((x) => x.on ? 'Play' : 'Pause')) is still text
+      if (i === path.length - 1) viaCall = true
     }
   }
   return { kind: 'free' }
