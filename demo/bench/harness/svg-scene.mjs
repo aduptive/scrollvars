@@ -33,9 +33,16 @@ for (const mode of modes) {
 }
 const html = readFileSync(join(recipe, 'index.html'), 'utf8')
 const css = readFileSync(join(recipe, 'scene.css'))
+const pageCss = readFileSync(join(recipe, 'page.css'))
+// Observer callbacks land on the next frames, not after a fixed delay: wait
+// (bounded) for the expected state, then assert it.
+const running = async (page, n, message) => {
+  await page.waitForFunction(n => document.querySelectorAll('[data-running]').length === n, n, { timeout: 3000 }).catch(() => {})
+  assert.equal(await page.locator('[data-running]').count(), n, message)
+}
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost')
-  if (url.pathname === '/scene.css') { res.setHeader('content-type', 'text/css'); res.end(css); return }
+  if (url.pathname === '/scene.css' || url.pathname === '/page.css') { res.setHeader('content-type', 'text/css'); res.end(url.pathname === '/scene.css' ? css : pageCss); return }
   const mode = url.searchParams.get('mode') || 'direct'
   if (!modes.includes(mode)) { res.writeHead(400); res.end(); return }
   if (url.pathname === '/entry.js') { res.setHeader('content-type', 'text/javascript'); res.end(bundles[mode]); return }
@@ -95,16 +102,13 @@ if (process.argv.includes('--serve')) {
           if (!expected) expected = actual
           try { compare(expected, actual) } catch (error) { console.error(name, mode, JSON.stringify({ expected, actual, state: await page.evaluate(() => ({ running: document.querySelector('.scene').outerHTML.slice(0,500), style: getComputedStyle(document.querySelector('[data-piece]')).transform })) })); throw error }
           await page.evaluate(() => { document.querySelector('footer').style.minHeight = '200vh'; scrollTo(0, document.documentElement.scrollHeight) })
-          await page.waitForTimeout(150)
-          assert.equal(await page.locator('[data-running]').count(), 0, 'offscreen pause')
+          await running(page, 0, 'offscreen pause')
           await page.evaluate(() => { document.querySelector('footer').style.minHeight = '' })
           compare(expected, await sample(page))
           await page.evaluate(() => document.documentElement.setAttribute('data-sv-motion', 'reduce'))
-          await page.waitForTimeout(100)
-          assert.equal(await page.locator('[data-running]').count(), 0)
+          await running(page, 0)
           await page.evaluate(() => document.documentElement.removeAttribute('data-sv-motion'))
-          await page.waitForTimeout(150)
-          assert.equal(await page.locator('[data-running]').count(), 1, 'motion change wakes without a scroll event')
+          await running(page, 1, 'motion change wakes without a scroll event')
           // Keep the section size fixed so ResizeObserver cannot mask a stale preference read.
           await page.evaluate(() => {
             const section = document.querySelector('.scene')
@@ -122,23 +126,18 @@ if (process.argv.includes('--serve')) {
           compare(expectedMobile, mobile)
           await page.setViewportSize({ width: 1280, height: 800 })
           await page.evaluate(() => { document.querySelector('.scene').style.display = 'none' })
-          await page.waitForTimeout(100)
-          assert.equal(await page.locator('[data-running]').count(), 0, 'zero-area pause')
+          await running(page, 0, 'zero-area pause')
           await page.evaluate(() => { document.querySelector('.scene').style.display = '' })
-          await page.waitForTimeout(150)
-          assert.equal(await page.locator('[data-running]').count(), 1)
+          await running(page, 1)
           await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, value: true }); document.dispatchEvent(new Event('visibilitychange')) })
           assert.equal(await page.locator('[data-running]').count(), 0, 'synthetic visibility event pause')
           await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')) })
-          await page.waitForTimeout(150)
-          assert.equal(await page.locator('[data-running]').count(), 1)
+          await running(page, 1)
           await page.evaluate(() => { sceneDestroy(); sceneDestroy() })
-          await page.waitForTimeout(100)
-          assert.equal(await page.locator('[data-running]').count(), 0)
+          await running(page, 0)
           assert.equal(await page.locator('[data-piece][style*="transform"]').count(), 0, 'teardown restores transforms')
           await page.evaluate(() => sceneMount())
-          await page.waitForTimeout(150)
-          assert.equal(await page.locator('[data-running]').count(), 1)
+          await running(page, 1)
         }
         for (const mode of modes) {
           await page.goto(base + '?mode=' + mode + '&deep=1')

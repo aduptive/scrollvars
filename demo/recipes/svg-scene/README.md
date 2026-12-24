@@ -6,7 +6,7 @@ and the finished artwork stay available without JavaScript.
 
 ## Use in a project
 
-Copy `scene.mjs`, `scene-lifecycle.mjs` and `scene.css`. Use the markup in
+Copy `scene.mjs`, `scene-lifecycle.mjs` and `scene.css` (every rule is scoped to `.scene`; `page.css` only styles this demo page). Use the markup in
 `index.html`, import the stylesheet through your application's usual pipeline,
 then call `mountSvgScene(sectionElement)` after mounting and call its returned
 cleanup on unmount. In React, use an effect and a DOM ref; do not put progress

@@ -78,3 +78,20 @@ test('SVG recipe releases a connection whose attachment destroyed or paused the 
     assert.equal(releases, 2)
   } finally { f.restore() }
 })
+
+test('SVG recipe trusts the notified motion value over a stale read', () => {
+  const e = env()
+  let motion, connects = 0, releases = 0
+  try {
+    // reduced() keeps answering false, as an early subscriber saw on 1.24.1
+    const destroy = mountScene(e.section, { paint: () => {}, reduced: () => false, onMotion: fn => { motion = fn; return () => {} },
+      connect: () => { connects++; return () => { releases++ } } })
+    e.activate()
+    assert.equal(connects, 1)
+    motion(true)
+    assert.equal(releases, 1, 'pauses on the notified preference'); assert.equal(e.attrs.size, 0)
+    motion(false)
+    assert.equal(connects, 2, 'resumes on the notified preference')
+    destroy()
+  } finally { e.restore() }
+})

@@ -2,6 +2,11 @@
 export function mountScene(section, { connect, paint, reduced, onMotion }) {
   let disposed = false, visible = false, sized = false, stop, observer, resize, unMotion
   let generation = 0
+  // the value a motion notification carries wins over a read: published
+  // ScrollVars up to 1.24.1 can still report the previous preference to a
+  // subscriber registered before the driver
+  let notified
+  const isReduced = () => notified ?? reduced()
   const pause = (settle = true) => {
     generation++
     const release = stop
@@ -13,7 +18,7 @@ export function mountScene(section, { connect, paint, reduced, onMotion }) {
   }
   const sync = () => {
     if (disposed) return
-    if (!visible || !sized || document.hidden || reduced()) { pause(); return }
+    if (!visible || !sized || document.hidden || isReduced()) { pause(); return }
     if (stop) return
     const token = ++generation
     section.setAttribute('data-running', '')
@@ -48,7 +53,7 @@ export function mountScene(section, { connect, paint, reduced, onMotion }) {
     resize = new ResizeObserver(([entry]) => { sized = entry.contentRect.width > 0 && entry.contentRect.height > 0; sync() })
     observer.observe(section)
     resize.observe(section)
-    unMotion = onMotion(sync)
+    unMotion = onMotion(value => { if (typeof value === 'boolean') notified = value; sync() })
     document.addEventListener('visibilitychange', sync)
   } catch (error) {
     try { destroy() } catch { /* preserve setup failure */ }
