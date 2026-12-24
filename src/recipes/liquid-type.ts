@@ -58,7 +58,9 @@ void main() {
 const mounted = new WeakMap<HTMLElement, LiquidType>()
 
 /** Enhance an existing, uniformly styled LTR heading on a solid background. */
-export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions = {}): LiquidType {
+export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions & { root?: HTMLElement } = {}): LiquidType {
+  const { root } = options
+  const viewportHeight = () => root?.clientHeight ?? window.innerHeight
   mounted.get(heading)?.destroy()
   const canvas = document.createElement('canvas')
   const source = document.createElement('canvas')
@@ -113,7 +115,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
   function draw(y: number) {
     if (!active || !width || canvas.hidden || document.hidden) return
     gl.uniform1f(top, y)
-    gl.uniform1f(viewport, window.innerHeight)
+    gl.uniform1f(viewport, viewportHeight())
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
@@ -137,7 +139,10 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     gl.uniform1i(refractionMode, Number(wave))
     gl.uniform1i(blurMode, Number(blur))
     if (blur && width && !softReady) prepareBlur()
-    if (!canvas.hidden) draw(heading.getBoundingClientRect().top + borderTop)
+    if (!canvas.hidden) {
+      const origin = root ? root.getBoundingClientRect().top + root.clientTop : 0
+      draw(heading.getBoundingClientRect().top + borderTop - origin)
+    }
   }
 
   function resize() {
@@ -218,8 +223,8 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     observer.observe(heading)
     mutations.observe(heading, { subtree: true, childList: true, characterData: true })
     document.fonts?.addEventListener('loadingdone', resize)
-    stopTrack = track(heading, { view: false, onTravel(t) {
-      const vp = window.innerHeight
+    stopTrack = track(heading, { root, view: false, onTravel(t) {
+      const vp = viewportHeight()
       draw(vp - t * (vp + headingHeight) + borderTop)
     } })
     stopMotion = onMotionChange(sync)

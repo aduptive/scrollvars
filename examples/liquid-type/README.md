@@ -1,5 +1,7 @@
 # Liquid type
 
+In a Next.js Server Component, import `LiquidType` from `scrollvars/react/liquid-type` and wrap one heading: `<LiquidType blur><h2>Your title</h2></LiquidType>`. A CMS component that renders a heading can be the child. Refraction defaults to on and progressive blur to off. Use `<LiquidType blur refraction={false}>` for blur alone. For a scroll panel, pass its selector as `scrollRoot`. The client boundary, scroll subscription, WebGL renderer and cleanup live in the package. See `examples/liquid-type/next/app/page.tsx`.
+
 Mount the recipe on an HTML heading after the DOM is ready. It follows the document scroll and paints the effect along the top and bottom 15% of the viewport. Use plain, uniformly styled left-to-right text with a solid background. Both normal wrapping and explicit line breaks work.
 
 ```js

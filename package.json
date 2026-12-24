@@ -26,7 +26,8 @@
     "./package.json": "./package.json",
     "./glass": "./dist/glass/index.js",
     "./react/glass": "./dist/react/glass.js",
-    "./recipes/liquid-type": "./dist/recipes/liquid-type.js"
+    "./recipes/liquid-type": "./dist/recipes/liquid-type.js",
+    "./react/liquid-type": "./dist/react/liquid-type.js"
   },
   "typesVersions": {
     "*": {
@@ -53,6 +54,9 @@
       ],
       "recipes/liquid-type": [
         "dist/recipes/liquid-type.d.ts"
+      ],
+      "react/liquid-type": [
+        "dist/react/liquid-type.d.ts"
       ]
     }
   },
