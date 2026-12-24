@@ -26,7 +26,8 @@
     "./package.json": "./package.json",
     "./glass": "./dist/glass/index.js",
     "./react/glass": "./dist/react/glass.js",
-    "./recipes/liquid-type": "./dist/recipes/liquid-type.js"
+    "./recipes/liquid-type": "./dist/recipes/liquid-type.js",
+    "./react/liquid-type": "./dist/react/liquid-type.js"
   },
   "typesVersions": {
     "*": {
@@ -53,6 +54,9 @@
       ],
       "recipes/liquid-type": [
         "dist/recipes/liquid-type.d.ts"
+      ],
+      "react/liquid-type": [
+        "dist/react/liquid-type.d.ts"
       ]
     }
   },
@@ -78,6 +82,7 @@
     "test:browsers": "node demo/bench/harness/gallery-browsers.mjs",
     "test:nonce-hydration": "node demo/bench/harness/nonce-hydration-gate.mjs",
     "test:packed": "node demo/bench/harness/packed-acceptance.mjs",
+    "test:liquid-type-react": "npm run build && node demo/bench/harness/liquid-type-react-gate.mjs",
     "prepublishOnly": "npm run build && npm test",
     "demo:sync": "npm run build && node scripts/demo-sync.mjs && node scripts/fx-build.mjs && node scripts/a11y-build.mjs && node scripts/bench-tables.mjs && node scripts/lab-tables.mjs && node scripts/docs-stamp.mjs && node scripts/skill-build.mjs && node scripts/docs-build.mjs",
     "docs:check-live": "node scripts/check-live-docs.mjs",

@@ -142,6 +142,8 @@ hardware. The first event can wait for a non-passive listener.
 
 ### Liquid type
 
+In a Next.js Server Component, import `LiquidType` from `scrollvars/react/liquid-type` and wrap one heading: `<LiquidType blur><h2>Your title</h2></LiquidType>`. A CMS component that renders a heading can be the child. Refraction defaults to on and progressive blur to off. Use `<LiquidType blur refraction={false}>` for blur alone. For a scroll panel, pass its selector as `scrollRoot`. Put a Suspense boundary around `<LiquidType>`, not inside it, so the effect starts only after React hydrates the heading. The client boundary, scroll subscription, WebGL renderer and cleanup live in the package. See `examples/liquid-type/next/app/page.tsx`.
+
 Apply the optional recipe to an existing heading after it mounts. The heading can wrap naturally or use explicit `<br>` breaks. Use uniformly styled left-to-right text over a solid background.
 
 ```js
