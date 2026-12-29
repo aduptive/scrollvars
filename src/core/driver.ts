@@ -28,8 +28,10 @@ export interface TrackOptions {
   /** Fires when a [data-sv-fit] stage falls back to document flow. Discrete, not per frame. */
   onFlow?: (flow: boolean) => void
   /** Fires every frame with the raw travel t (0..1). For video scrubbing,
-   * WebGL cameras, or anything JS-driven. Keep the callback cheap. */
-  onTravel?: (t: number) => void
+   * WebGL cameras, or anything JS-driven. Keep the callback cheap.
+   * `viewport` is the height in px this frame was measured against (the `root`'s
+   * clientHeight, or the window's), so a renderer needs no layout read of its own. */
+  onTravel?: (t: number, viewport?: number) => void
   /** Fires every frame with the raw pin progress (0..1 across the pinned
    * stretch). Frame scrubbing, camera tours. Implies pin tracking. */
   onPin?: (p: number) => void
@@ -963,7 +965,7 @@ function apply(entry: Entry, geo: Geometry, stageHeight?: number) {
   if (opts.travel || opts.onTravel) {
     const t = computeTravel(geo)
     if (opts.travel) setVar(entry, '--sv-t', t)
-    opts.onTravel?.(t)
+    opts.onTravel?.(t, geo.vp)
     // every callback can untrack (or replace) its own element: the same
     // identity check the onLive branch makes, or a released entry keeps
     // getting --sv-pin/--sv-scene written inline (variables releaseEntry

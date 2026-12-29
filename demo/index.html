@@ -3994,7 +3994,7 @@ var SV = (() => {
       const t = computeTravel(geo);
       if (opts.travel)
         setVar(entry, "--sv-t", t);
-      opts.onTravel?.(t);
+      opts.onTravel?.(t, geo.vp);
       if (entries.get(entry.el) !== entry)
         return;
     }

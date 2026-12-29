@@ -60,9 +60,6 @@ const mounted = new WeakMap<HTMLElement, LiquidType>()
 /** Enhance an existing, uniformly styled LTR heading on a solid background. */
 export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions & { root?: HTMLElement } = {}): LiquidType {
   const { root } = options
-  // Panel height is measured on resize, never inside the driver's write-phase callbacks.
-  let rootHeight = root?.clientHeight ?? 0
-  const viewportHeight = () => root ? rootHeight : window.innerHeight
   mounted.get(heading)?.destroy()
   const canvas = document.createElement('canvas')
   const source = document.createElement('canvas')
@@ -84,10 +81,9 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
   const initialPosition = heading.style.position
   const positioned = getComputedStyle(heading).position === 'static'
   const observer = new ResizeObserver(resize)
-  // clientHeight spans the padding box: watch the border box (padding on content-box panels)
-  // and the content box (padding on border-box panels, a scrollbar appearing).
-  const measureRoot = () => { if (root) rootHeight = root.clientHeight }
-  const rootObservers = root ? [new ResizeObserver(measureRoot), new ResizeObserver(measureRoot)] : []
+  // The driver watches the panel's content box; padding on a content-box panel only moves its border box.
+  // ponytail: padding traded for an equal border fires neither, so it redraws on the next scroll frame.
+  const rootObserver = root && new ResizeObserver(refresh)
   const mutations = new MutationObserver(records => {
     if (!active) return
     // Replacing textContent also removes the decorative canvas.
@@ -104,7 +100,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     active = false
     mounted.delete(heading)
     observer.disconnect()
-    for (const each of rootObservers) each.disconnect()
+    rootObserver?.disconnect()
     mutations.disconnect()
     stopTrack?.()
     stopMotion?.()
@@ -119,10 +115,10 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
 
-  function draw(y: number) {
+  function draw(y: number, viewportHeight: number) {
     if (!active || !width || canvas.hidden || document.hidden) return
     gl.uniform1f(top, y)
-    gl.uniform1f(viewport, viewportHeight())
+    gl.uniform1f(viewport, viewportHeight)
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
@@ -148,7 +144,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     if (blur && width && !softReady) prepareBlur()
     if (!canvas.hidden) {
       const origin = root ? root.getBoundingClientRect().top + root.clientTop : 0
-      draw(heading.getBoundingClientRect().top + borderTop - origin)
+      draw(heading.getBoundingClientRect().top + borderTop - origin, root ? root.clientHeight : window.innerHeight)
     }
   }
 
@@ -228,15 +224,12 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     heading.append(canvas)
     resize()
     observer.observe(heading)
-    if (root) {
-      rootObservers[0].observe(root, { box: 'border-box' })
-      rootObservers[1].observe(root)
-    }
+    if (root) rootObserver?.observe(root, { box: 'border-box' })
     mutations.observe(heading, { subtree: true, childList: true, characterData: true })
     document.fonts?.addEventListener('loadingdone', resize)
-    stopTrack = track(heading, { root, view: false, onTravel(t) {
-      const vp = viewportHeight()
-      draw(vp - t * (vp + headingHeight) + borderTop)
+    stopTrack = track(heading, { root, view: false, onTravel(t, vp = 0) {
+      // Measured in the driver's read phase: reading layout here would force a recalculation.
+      draw(vp - t * (vp + headingHeight) + borderTop, vp)
     } })
     stopMotion = onMotionChange(sync)
     canvas.addEventListener('webglcontextlost', destroy, { once: true })

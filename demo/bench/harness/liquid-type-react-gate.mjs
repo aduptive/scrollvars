@@ -118,6 +118,23 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       states.panelPadding = uniform(canvas, 'viewport') === panel.clientHeight && Math.abs(uniform(canvas, 'top') - paddedTop) < 1.5
       panel.style.paddingBottom = ''
       await frame()
+      await frame()
+      // A padding change alone redraws; the content box of this panel never changes.
+      panel.style.paddingBottom = '120px'
+      await frame()
+      await frame()
+      states.panelPaddingRedraws = uniform(canvas, 'viewport') === panel.clientHeight
+      // Padding that replaces the border changes clientHeight but neither observed box.
+      panel.style.cssText += ';padding-bottom:127px;border-top-width:0'
+      await frame()
+      await frame()
+      panel.scrollTop = 520
+      await frame()
+      const swappedTop = first.getBoundingClientRect().top - panel.getBoundingClientRect().top - panel.clientTop
+      states.panelBorderSwap = panel.clientHeight === 427 && uniform(canvas, 'viewport') === 427 && Math.abs(uniform(canvas, 'top') - swappedTop) < 1.5
+      panel.style.paddingBottom = ''
+      panel.style.borderTopWidth = '7px'
+      await frame()
       view.update({ wrapper: { scrollRoot: 'div', blur: false, refraction: false }, key: 'a', text: 'First title' })
       await frame()
       states.modesOff = canvas.hidden && canvases(app) === 1 && uniform(canvas, 'blurText') === false
@@ -180,7 +197,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
     })
     assert.deepEqual(errors, [], engine.name() + ' page errors')
     assert(Object.values(result).every(Boolean), engine.name() + ': ' + JSON.stringify(result))
-    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, one panel read per frame, panel resize and padding, generic selector, delayed hydration, suspending sibling, injected markup, failure containment passed')
+    console.log(engine.name(), 'React', process.env.REACT_DIR ? '18' : 'default', 'mount, panel coordinates, modes, replacement, unmount, one panel read per frame, panel resize, padding and border swap, generic selector, delayed hydration, suspending sibling, injected markup, failure containment passed')
   } finally {
     await browser.close()
   }
