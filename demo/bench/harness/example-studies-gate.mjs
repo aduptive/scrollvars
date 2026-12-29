@@ -122,7 +122,8 @@ async function glass(browser, name) {
   await page.evaluate(() => { document.querySelector('#gl canvas').style.visibility = '' })
   await page.locator('#position').fill('15')
   await page.waitForTimeout(200)
-  assert(!before.equals(await canvas.screenshot()), 'lens did not move')
+  const moved = await canvas.screenshot()
+  assert(!before.equals(moved), 'lens did not move')
   assert.match(await page.locator('.lens').getAttribute('style'), /translateX\(27\.7/)
   await page.locator('#run').click()
   await page.locator('table').waitFor({ state: 'visible', timeout: 60000 })
@@ -133,6 +134,8 @@ async function glass(browser, name) {
   await page.waitForFunction(() => document.querySelector('#status').textContent.startsWith('Medição interrompida'))
   assert(await page.locator('#run').isEnabled() && await page.locator('#gl').isVisible() && await page.locator('#article').isVisible())
   await page.evaluate(() => scrollTo(0, 0))
+  await page.waitForTimeout(300)
+  assert(moved.equals(await canvas.screenshot()), 'WebGL lens did not return to the slider position')
   await close(page, name + '-glass')
 
   page = await open(browser, 'glass-comparison/', { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' })
