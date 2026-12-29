@@ -221,6 +221,22 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
         stop()
         taken.remove()
       }
+      // The takeover is itself a LiquidType: the superseded mount must not undo its positioning.
+      const contested = document.createElement('h2')
+      contested.textContent = 'Contested'
+      panel.prepend(contested)
+      let winner
+      Liquid.track(contested, { root: panel, onStatus: status => { if (status === 'released') winner = Liquid.mountLiquidType(contested, { root: panel }) } })
+      const superseded = Liquid.mountLiquidType(contested, { root: panel })
+      await frame()
+      states.reentrantMount = winner.available && !superseded.available && canvases(contested) === 1 && contested.style.position === 'relative' &&
+        contested.querySelector('canvas').getBoundingClientRect().height === contested.clientHeight
+      // The registry still knows the winner: a new mount replaces it instead of stacking a second canvas.
+      const last = Liquid.mountLiquidType(contested, { root: panel })
+      states.reentrantOwnership = !winner.available && last.available && canvases(contested) === 1
+      last.destroy()
+      states.reentrantCleanup = canvases(contested) === 0 && !contested.style.position
+      contested.remove()
       const observe = MutationObserver.prototype.observe
       MutationObserver.prototype.observe = () => { throw new Error('observe failed') }
       try {

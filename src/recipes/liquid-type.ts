@@ -185,6 +185,18 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     refresh()
   }
 
+  const effect: LiquidType = {
+    get available() { return active },
+    set(next) {
+      refraction = next.refraction ?? refraction
+      blur = next.blur ?? blur
+      sync()
+    },
+    destroy,
+  }
+  // Claimed before track(), which can run a callback that mounts on this heading again.
+  mounted.set(heading, effect)
+
   try {
     for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
       const shader = gl.createShader(type)!
@@ -243,15 +255,5 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     destroy()
     return passive
   }
-  const effect: LiquidType = {
-    get available() { return active },
-    set(next) {
-      refraction = next.refraction ?? refraction
-      blur = next.blur ?? blur
-      sync()
-    },
-    destroy,
-  }
-  mounted.set(heading, effect)
   return effect
 }
