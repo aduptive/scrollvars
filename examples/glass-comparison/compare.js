@@ -108,6 +108,8 @@ async function init() {
     },
     onError: glassError
   })
+  // The slider works while the images decode, so start from its current value.
+  move(Number(input.value), 'both')
   availability()
 }
 

@@ -7,7 +7,7 @@ Serve the repository root (`npx serve .`), then open:
 - `/examples/envelope/`: click mode. A button opens and closes the envelope. The closed letter is `inert`.
 - `/examples/envelope/?modo=rolagem`: scroll mode. `SV.track(track, { pin: '220vh' })` drives the opening through `--sv-pin`.
 
-The invitation is plain HTML. Without JavaScript or with reduced motion, the envelope is not shown and the letter is readable straight away.
+The invitation is plain HTML. Without JavaScript, with reduced motion or in a window shorter than 34rem, the envelope is not shown and the letter is readable straight away.
 
 The study uses flat colours. To print artwork on the paper and the envelope, set `--print` in `envelope.css` to an image you have the rights to use.
 

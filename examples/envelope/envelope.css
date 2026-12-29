@@ -77,7 +77,11 @@ h1 i { display: block; font-size: .57em; color: #817252; line-height: 1.3; }
   .envelope { width: 100%; }
   .controls { bottom: .4rem; }
 }
-@media (prefers-reduced-motion: reduce) {
+/* Plain letter in normal flow: reduced motion, or a window too short to hold it. Same query in envelope.js. */
+@media (prefers-reduced-motion: reduce), (max-height: 34rem) {
   [data-mode] .pocket, [data-mode] .flap, .open, .controls { display: none; }
-  .desk { position: relative; }
+  #envelope-track { height: auto !important; }
+  .desk { position: relative; height: auto; min-height: 100vh; min-height: 100svh; }
+  .envelope { display: grid; width: min(100%, 42rem); height: auto; min-height: calc(100vh - 5.5rem); }
+  .letter { position: relative; padding: 1.5rem 0; }
 }

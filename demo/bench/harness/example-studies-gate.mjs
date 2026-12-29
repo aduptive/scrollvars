@@ -65,17 +65,50 @@ async function envelope(browser, name) {
   await waitOpening(page, 1)
   await close(page, name + '-envelope-scroll-end')
 
-  for (const [label, options] of [['reduced', { reducedMotion: 'reduce' }], ['nojs', { javaScriptEnabled: false }]]) {
-    page = await open(browser, 'envelope/', options)
+  const short = { viewport: { width: 568, height: 320 } }
+  for (const [label, options, query = ''] of [
+    ['reduced', { reducedMotion: 'reduce' }], ['nojs', { javaScriptEnabled: false }],
+    ['short', short], ['short-scroll', short, '?modo=rolagem'], ['short-wide', { viewport: { width: 1100, height: 400 } }],
+    ['short-reduced', { ...short, reducedMotion: 'reduce' }], ['short-nojs', { ...short, javaScriptEnabled: false }],
+  ]) {
+    page = await open(browser, 'envelope/' + query, options)
     assert(await page.locator('h1').isVisible(), label)
     assert(!await page.locator('.flap').isVisible() && !await page.locator('.open').isVisible(), label)
-    if (label === 'reduced') assert(await page.evaluate(() => !document.querySelector('#convite').inert))
-    await page.context().close()
+    assert(await page.evaluate(() => !document.querySelector('#convite').inert), label)
+    // The whole letter must fit inside the envelope, which clips, and the page must scroll to it.
+    const [paper, box] = [await page.locator('.paper').boundingBox(), await page.locator('.envelope').boundingBox()]
+    assert(paper.y >= box.y && paper.y + paper.height <= box.y + box.height, label + ' clips the letter')
+    await page.locator('.date').scrollIntoViewIfNeeded()
+    const date = await page.locator('.date').boundingBox()
+    assert(date.y >= 0 && date.y + date.height <= page.viewportSize().height, label + ' cannot reach the date')
+    assert(await page.evaluate(() => document.documentElement.scrollHeight <= Math.max(innerHeight, document.querySelector('.desk').offsetHeight)), label + ' leaves empty scroll')
+    await close(page, name + '-envelope-' + label)
   }
 }
 
 async function glass(browser, name) {
+  // A slider moved while the images decode must still place both lenses.
   let page = await open(browser, 'glass-comparison/')
+  await page.addInitScript(() => {
+    const decode = HTMLImageElement.prototype.decode
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this)
+      const slider = document.querySelector('#position')
+      slider.value = 15
+      slider.dispatchEvent(new Event('input'))
+    }
+  })
+  await page.reload()
+  await page.waitForFunction(() => document.querySelector('#gl-info').textContent.includes('refração'))
+  await page.waitForTimeout(200)
+  const early = await page.locator('#gl canvas').screenshot()
+  await page.locator('#position').fill('0')
+  await page.locator('#position').fill('15')
+  await page.waitForTimeout(200)
+  assert(early.equals(await page.locator('#gl canvas').screenshot()), 'WebGL lens ignored the early slider position')
+  await page.context().close()
+
+  page = await open(browser, 'glass-comparison/')
   await page.waitForFunction(() => document.querySelector('#gl-info').textContent !== 'Carregando WebGL…')
   assert.match(await page.locator('#gl-info').textContent(), /refração/, name + ' needs WebGL')
   const svg = await page.evaluate(() => document.querySelector('.lens').classList.contains('svg'))

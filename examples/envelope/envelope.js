@@ -3,7 +3,7 @@ const letter = document.querySelector('#convite')
 const button = document.querySelector('.open')
 const controls = document.querySelector('.controls')
 const scrollMode = new URLSearchParams(location.search).get('modo') === 'rolagem'
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const plain = matchMedia('(prefers-reduced-motion: reduce), (max-height: 34rem)')
 
 function initEnvelope() {
   track.dataset.mode = scrollMode ? 'scroll' : 'click'
@@ -23,11 +23,11 @@ function initEnvelope() {
   }
   setOpen(false)
   button.addEventListener('click', () => setOpen(!track.classList.contains('is-open')))
-  reduced.addEventListener('change', () => {
-    // Reduced motion exposes the invitation directly, including to assistive tech.
-    letter.inert = !reduced.matches && !track.classList.contains('is-open')
+  plain.addEventListener('change', () => {
+    // The plain letter has no button, so it must be reachable by assistive tech.
+    letter.inert = !plain.matches && !track.classList.contains('is-open')
   })
-  if (reduced.matches) letter.inert = false
+  if (plain.matches) letter.inert = false
 }
 
 if (!scrollMode || typeof SV !== 'undefined') initEnvelope()
