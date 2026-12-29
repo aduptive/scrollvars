@@ -55,6 +55,8 @@ interface Entry {
   live: boolean
   /** Had its first geometry pass. */
   measured?: boolean
+  /** Viewport (or root) height px of its last geometry pass. */
+  vp?: number
   /** On screen outside the band when the page loaded or was resized: live for
    * as long as it shows, until it reaches the band (see strandedOnScreen). */
   held?: boolean
@@ -557,6 +559,7 @@ function update() {
       // Never on a plain scroll frame: only what load or a resize put on screen.
       if ((!entry.measured || resized) && strandedOnScreen(entry, geo, y)) entry.held = true
       entry.measured = true
+      entry.vp = geo.vp
       // the box's own height, or its content's when that is taller: a fixed
       // height on the fit box hid overflowing copy from this test (round 9).
       // Also its own offset inside the stage (padding-top, a heading above
@@ -1393,6 +1396,12 @@ function restorePinHelper(entry: Entry) {
   const { height, heightPriority, position, positionPriority } = entry.authored
   safely(() => entry.el.style.setProperty('height', height, heightPriority))
   safely(() => entry.el.style.setProperty('position', position, positionPriority))
+}
+
+/** Viewport height px the current frame measured for `el`: a renderer inside onTravel
+ * reads this instead of layout. Internal; not re-exported by the package entry point. */
+export function measuredViewport(el: HTMLElement): number {
+  return entries.get(el)?.vp ?? 0
 }
 
 /** Force a recompute (e.g. after content changes outside a resize). */

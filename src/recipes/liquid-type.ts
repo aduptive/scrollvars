@@ -1,5 +1,5 @@
 import { paintText } from './paint-text.js'
-import { track, refresh, prefersReducedMotion } from '../core/driver.js'
+import { track, refresh, measuredViewport, prefersReducedMotion } from '../core/driver.js'
 import { onMotionChange } from '../core/motion.js'
 
 export interface LiquidTypeOptions {
@@ -58,7 +58,8 @@ void main() {
 const mounted = new WeakMap<HTMLElement, LiquidType>()
 
 /** Enhance an existing, uniformly styled LTR heading on a solid background. */
-export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions = {}): LiquidType {
+export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions & { root?: HTMLElement } = {}): LiquidType {
+  const { root } = options
   mounted.get(heading)?.destroy()
   const canvas = document.createElement('canvas')
   const source = document.createElement('canvas')
@@ -80,6 +81,9 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
   const initialPosition = heading.style.position
   const positioned = getComputedStyle(heading).position === 'static'
   const observer = new ResizeObserver(resize)
+  // The driver watches the panel's content box; padding on a content-box panel only moves its border box.
+  // ponytail: padding traded for an equal border fires neither, so it redraws on the next scroll frame.
+  const rootObserver = root && new ResizeObserver(refresh)
   const mutations = new MutationObserver(records => {
     if (!active) return
     // Replacing textContent also removes the decorative canvas.
@@ -96,6 +100,7 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     active = false
     mounted.delete(heading)
     observer.disconnect()
+    rootObserver?.disconnect()
     mutations.disconnect()
     stopTrack?.()
     stopMotion?.()
@@ -110,10 +115,10 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     gl.getExtension('WEBGL_lose_context')?.loseContext()
   }
 
-  function draw(y: number) {
+  function draw(y: number, viewportHeight: number) {
     if (!active || !width || canvas.hidden || document.hidden) return
     gl.uniform1f(top, y)
-    gl.uniform1f(viewport, window.innerHeight)
+    gl.uniform1f(viewport, viewportHeight)
     gl.clear(gl.COLOR_BUFFER_BIT)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
@@ -137,7 +142,10 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     gl.uniform1i(refractionMode, Number(wave))
     gl.uniform1i(blurMode, Number(blur))
     if (blur && width && !softReady) prepareBlur()
-    if (!canvas.hidden) draw(heading.getBoundingClientRect().top + borderTop)
+    if (!canvas.hidden) {
+      const origin = root ? root.getBoundingClientRect().top + root.clientTop : 0
+      draw(heading.getBoundingClientRect().top + borderTop - origin, root ? root.clientHeight : window.innerHeight)
+    }
   }
 
   function resize() {
@@ -176,6 +184,18 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     sync()
     refresh()
   }
+
+  const effect: LiquidType = {
+    get available() { return active },
+    set(next) {
+      refraction = next.refraction ?? refraction
+      blur = next.blur ?? blur
+      sync()
+    },
+    destroy,
+  }
+  // Claimed before track(), which can run a callback that mounts on this heading again.
+  mounted.set(heading, effect)
 
   try {
     for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
@@ -216,12 +236,22 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     heading.append(canvas)
     resize()
     observer.observe(heading)
+    if (root) rootObserver?.observe(root, { box: 'border-box' })
     mutations.observe(heading, { subtree: true, childList: true, characterData: true })
     document.fonts?.addEventListener('loadingdone', resize)
-    stopTrack = track(heading, { view: false, onTravel(t) {
-      const vp = window.innerHeight
-      draw(vp - t * (vp + headingHeight) + borderTop)
+    stopTrack = track(heading, { root, view: false, onTravel(t) {
+      // Measured in the driver's read phase: reading layout here would force a recalculation.
+      const vp = measuredViewport(heading)
+      draw(vp - t * (vp + headingHeight) + borderTop, vp)
+    }, onStatus(status) {
+      // Failed, or taken over by another tracker: without updates the canvas would freeze over the heading.
+      if (status !== 'attaching' && status !== 'active') destroy()
     } })
+    if (!active) {
+      // Destroyed while attaching, before the cleanup existed: hand the attachment back.
+      stopTrack()
+      return passive
+    }
     stopMotion = onMotionChange(sync)
     canvas.addEventListener('webglcontextlost', destroy, { once: true })
     document.addEventListener('visibilitychange', sync)
@@ -229,15 +259,5 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     destroy()
     return passive
   }
-  const effect: LiquidType = {
-    get available() { return active },
-    set(next) {
-      refraction = next.refraction ?? refraction
-      blur = next.blur ?? blur
-      sync()
-    },
-    destroy,
-  }
-  mounted.set(heading, effect)
   return effect
 }
