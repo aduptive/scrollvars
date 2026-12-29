@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Um convite de Amalfi · ScrollVars</title>
+  <link rel="stylesheet" href="./envelope.css">
+  <script src="../../demo/fx/sv.js" defer></script>
+  <script src="./envelope.js" defer></script>
+</head>
+<body>
+  <main id="envelope-track">
+    <div class="sv-stage desk">
+      <div class="envelope">
+        <article id="convite" class="letter" aria-label="Convite de casamento">
+          <div class="paper">
+            <p class="place">Amalfi · Italia</p>
+            <h1>Clara <i>&amp;</i> Matteo</h1>
+            <p class="invitation">Convidamos você para<br>celebrar o nosso casamento.</p>
+            <p class="date"><time datetime="2027-06-12">12 de junho de 2027</time></p>
+          </div>
+        </article>
+        <div class="pocket" aria-hidden="true"></div>
+        <div class="flap" aria-hidden="true"></div>
+        <button class="open" type="button" aria-controls="convite" aria-expanded="false" hidden>Abrir convite</button>
+      </div>
+      <nav class="controls" aria-label="Como abrir o envelope" hidden>
+        <a href="?modo=clique">Clique</a>
+        <a href="?modo=rolagem">Rolagem</a>
+      </nav>
+    </div>
+  </main>
+</body>
+</html>

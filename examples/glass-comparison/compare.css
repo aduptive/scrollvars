@@ -1,0 +1,32 @@
+* { box-sizing: border-box; }
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #171b1a; color: #f4f0df; }
+body { margin: 0; }
+main { max-width: 68rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+h1 { font: 500 clamp(2.3rem,6vw,4.5rem)/1 Georgia,serif; margin: 0; }
+h1 i { color: #d4bc8c; }
+header p,footer,#status,small { color: #d0d0c2; line-height: 1.5; }
+.panels { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.25rem; }
+h2 { font-size: 1rem; margin: .75rem 0 .5rem; }
+.scene { position: relative; aspect-ratio: 4/3; overflow: hidden; container-type: inline-size; background: #504e3c; }
+.scene img,canvas { width: 100%; height: 100%; display: block; }
+canvas { position: absolute; inset: 0; pointer-events: none; }
+.lens { position:absolute; left:23%; top:26%; width:54%; height:48%; border-radius:7cqw;
+  background: rgb(255 255 255 / .10); -webkit-backdrop-filter:blur(6px) saturate(160%); backdrop-filter:blur(6px) saturate(160%);
+  box-shadow: inset 0 1px 0 #ffffff99, inset 0 -1px 0 #ffffff26, inset 0 0 0 1px #ffffff33, 0 .4rem 1.2rem #0003;
+}
+.lens::before { content:''; position:absolute; inset:0; border-radius:inherit; background: radial-gradient(ellipse at 24% 0%, #ffffff48, transparent 58%); }
+.lens.svg { backdrop-filter: url(#refract) blur(1px) saturate(160%); }
+.filters { position:absolute; pointer-events:none; }
+small { display:block; padding:.4rem 0; }
+.controls { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin:1.1rem 0 .5rem; }
+label { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; }
+input { accent-color:#ddc28a; }
+button { background:#e5d5ae; color:#20251f; border:0; padding:.7rem 1rem; border-radius:.4rem; font:inherit; cursor:pointer; }
+button:disabled { opacity:.5; }
+table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; }
+caption,th,td { padding:.55rem; text-align:left; }
+th,td { border-bottom:1px solid #55594c; }
+footer { font-size:.8rem; margin-top:1.25rem; }
+a { color:#e9d8ae; }
+[hidden] { display:none !important; }
+@media(max-width:44rem) { .panels {grid-template-columns: minmax(0,1fr); gap:.2rem;} }

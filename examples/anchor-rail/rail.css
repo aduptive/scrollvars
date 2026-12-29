@@ -1,0 +1,15 @@
+.rail { position: sticky; top: var(--rail-top, 0); z-index: 1; background: var(--rail-surface, #e5eade); color: var(--rail-ink, #253b32); overflow: auto; scrollbar-width: none }
+.rail::-webkit-scrollbar { display: none }
+.rail[data-over-dark] { background: var(--rail-dark-surface, #243d34); color: var(--rail-dark-ink, #fff) }
+.rail .track { display: flex; gap: var(--rail-gap, 0); width: max-content; position: relative }
+.rail .track::after { content: ''; flex: 0 0 var(--rail-tail, 0px) }
+.rail .track a { flex: none; text-decoration: none; white-space: nowrap; padding: .95rem 1.15rem; line-height: 1.25rem }
+.rail .track a:focus-visible { outline: .12rem solid currentColor; outline-offset: -.25rem }
+.rail .track a[aria-current] { text-decoration: underline; text-underline-offset: .22em }
+.rail .indicator { position: absolute; bottom: 0; left: 0; height: var(--rail-thickness, .18rem); background: var(--rail-accent, currentColor); pointer-events: none; transition: transform var(--rail-duration, .24s) ease, width var(--rail-duration, .24s) ease, height var(--rail-duration, .24s) ease }
+.rail[data-axis="vertical"] .track { flex-direction: column; width: 100%; height: max-content }
+.rail[data-axis="vertical"] .track a { white-space: normal }
+.rail[data-axis="vertical"] .indicator { inset: 0 auto auto 0; width: var(--rail-thickness, .18rem) }
+@media (prefers-reduced-motion: reduce) { .rail { scroll-behavior: auto } .rail .indicator { transition: none } }
+html[data-sv-motion="reduce"] .rail { scroll-behavior: auto }
+html[data-sv-motion="reduce"] .rail .indicator { transition: none }

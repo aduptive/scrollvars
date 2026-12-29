@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="1200" viewBox="0 0 1600 1200">
+  <!-- Provisional scene drawn by hand. Thin, regular detail makes bending at the lens rim easy to see. -->
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f3d9a4"/><stop offset="1" stop-color="#fbeed0"/></linearGradient>
+    <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#2f6fa8"/><stop offset="1" stop-color="#123f72"/></linearGradient>
+    <pattern id="tiles" width="24" height="20" patternUnits="userSpaceOnUse"><path fill="#c4623c" d="M0 0h24v20H0z"/><path fill="none" stroke="#8f3f25" stroke-width="3" d="M0 18h24M12 0v18"/></pattern>
+    <pattern id="waves" width="80" height="36" patternUnits="userSpaceOnUse"><path fill="none" stroke="#a9d2e6" stroke-opacity=".55" stroke-width="3" d="M0 18q20-12 40 0t40 0"/></pattern>
+    <g id="house">
+      <path d="M0 0h200v230H0z"/>
+      <path fill="url(#tiles)" d="M-16 4 40-66h120l56 70z"/>
+      <path fill="#35544f" d="M30 45h36v56H30zM134 45h36v56h-36zM30 140h36v56H30zM134 140h36v56h-36z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v1200H0z"/>
+  <circle cx="1290" cy="190" r="74" fill="#f0a65a"/>
+  <path fill="#8fa9b5" d="M380 640 700 250l190 190 170-120 540 320z"/>
+  <path fill="#5d7f86" d="M0 640V300l210-130 260 260 210-90 380 300z"/>
+  <path fill="url(#sea)" d="M0 620h1600v580H0z"/>
+  <path fill="url(#waves)" d="M0 640h1600v560H0z"/>
+  <path fill="#b99b70" stroke="#7d6544" stroke-width="8" d="M-10 560h960l70 90 150 40-60 80 40 90-190 20-120 90-240-20-160 70-440-30z"/>
+  <use xlink:href="#house" x="60" y="420" fill="#f2e3c2"/>
+  <use xlink:href="#house" x="300" y="360" fill="#e9b98f"/>
+  <use xlink:href="#house" x="540" y="430" fill="#f7efdc"/>
+  <use xlink:href="#house" x="770" y="500" fill="#dd9a86"/>
+  <use xlink:href="#house" x="170" y="660" fill="#f7efdc"/>
+  <use xlink:href="#house" x="430" y="640" fill="#efcf94"/>
+  <use xlink:href="#house" x="680" y="690" fill="#f2e3c2"/>
+  <path fill="#f7efdc" stroke="#7d3a26" stroke-width="6" d="M1180 940h210l-40 56h-130zM1282 930V800l84 120z"/>
+</svg>
