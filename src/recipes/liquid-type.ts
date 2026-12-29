@@ -1,5 +1,5 @@
 import { paintText } from './paint-text.js'
-import { track, refresh, prefersReducedMotion } from '../core/driver.js'
+import { track, refresh, measuredViewport, prefersReducedMotion } from '../core/driver.js'
 import { onMotionChange } from '../core/motion.js'
 
 export interface LiquidTypeOptions {
@@ -227,8 +227,9 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
     if (root) rootObserver?.observe(root, { box: 'border-box' })
     mutations.observe(heading, { subtree: true, childList: true, characterData: true })
     document.fonts?.addEventListener('loadingdone', resize)
-    stopTrack = track(heading, { root, view: false, onTravel(t, vp = 0) {
+    stopTrack = track(heading, { root, view: false, onTravel(t) {
       // Measured in the driver's read phase: reading layout here would force a recalculation.
+      const vp = measuredViewport(heading)
       draw(vp - t * (vp + headingHeight) + borderTop, vp)
     } })
     stopMotion = onMotionChange(sync)

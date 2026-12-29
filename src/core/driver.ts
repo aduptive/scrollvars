@@ -28,10 +28,8 @@ export interface TrackOptions {
   /** Fires when a [data-sv-fit] stage falls back to document flow. Discrete, not per frame. */
   onFlow?: (flow: boolean) => void
   /** Fires every frame with the raw travel t (0..1). For video scrubbing,
-   * WebGL cameras, or anything JS-driven. Keep the callback cheap.
-   * `viewport` is the height in px this frame was measured against (the `root`'s
-   * clientHeight, or the window's), so a renderer needs no layout read of its own. */
-  onTravel?: (t: number, viewport?: number) => void
+   * WebGL cameras, or anything JS-driven. Keep the callback cheap. */
+  onTravel?: (t: number) => void
   /** Fires every frame with the raw pin progress (0..1 across the pinned
    * stretch). Frame scrubbing, camera tours. Implies pin tracking. */
   onPin?: (p: number) => void
@@ -57,6 +55,8 @@ interface Entry {
   live: boolean
   /** Had its first geometry pass. */
   measured?: boolean
+  /** Viewport (or root) height px of its last geometry pass. */
+  vp?: number
   /** On screen outside the band when the page loaded or was resized: live for
    * as long as it shows, until it reaches the band (see strandedOnScreen). */
   held?: boolean
@@ -559,6 +559,7 @@ function update() {
       // Never on a plain scroll frame: only what load or a resize put on screen.
       if ((!entry.measured || resized) && strandedOnScreen(entry, geo, y)) entry.held = true
       entry.measured = true
+      entry.vp = geo.vp
       // the box's own height, or its content's when that is taller: a fixed
       // height on the fit box hid overflowing copy from this test (round 9).
       // Also its own offset inside the stage (padding-top, a heading above
@@ -965,7 +966,7 @@ function apply(entry: Entry, geo: Geometry, stageHeight?: number) {
   if (opts.travel || opts.onTravel) {
     const t = computeTravel(geo)
     if (opts.travel) setVar(entry, '--sv-t', t)
-    opts.onTravel?.(t, geo.vp)
+    opts.onTravel?.(t)
     // every callback can untrack (or replace) its own element: the same
     // identity check the onLive branch makes, or a released entry keeps
     // getting --sv-pin/--sv-scene written inline (variables releaseEntry
@@ -1395,6 +1396,12 @@ function restorePinHelper(entry: Entry) {
   const { height, heightPriority, position, positionPriority } = entry.authored
   safely(() => entry.el.style.setProperty('height', height, heightPriority))
   safely(() => entry.el.style.setProperty('position', position, positionPriority))
+}
+
+/** Viewport height px the current frame measured for `el`: a renderer inside onTravel
+ * reads this instead of layout. Internal; not re-exported by the package entry point. */
+export function measuredViewport(el: HTMLElement): number {
+  return entries.get(el)?.vp ?? 0
 }
 
 /** Force a recompute (e.g. after content changes outside a resize). */

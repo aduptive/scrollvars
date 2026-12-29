@@ -1290,8 +1290,8 @@ test('driver: a tracker under a hidden custom scroll root writes a finite --sv-t
   untrack()
 })
 
-test('driver: onTravel receives the measured viewport height without another layout read', async () => {
-  const { track } = await import('../dist/core/driver.js?travelviewport')
+test('driver: measuredViewport serves onTravel the frame height without another layout read or argument', async () => {
+  const { track, measuredViewport } = await import('../dist/core/driver.js?travelviewport')
   let reads = 0
   const rootEl = {
     clientTop: 0,
@@ -1303,15 +1303,16 @@ test('driver: onTravel receives the measured viewport height without another lay
   place(child, 100)
   place(page, 100)
   const calls = []
-  const stopChild = track(child, { view: false, root: rootEl, onTravel: (...args) => calls.push(args) })
+  const stopChild = track(child, { view: false, root: rootEl, onTravel: (...args) => calls.push([...args, measuredViewport(child)]) })
   pump()
-  assert.deepEqual(calls, [[0.5, 300]], 'a custom root passes its clientHeight')
+  assert.deepEqual(calls, [[0.5, 300]], 'the callback still gets t alone; a custom root measures its clientHeight')
   assert.equal(reads, 1, 'one read for the frame, shared with the callback')
   stopChild()
-  const stopPage = track(page, { view: false, onTravel: (...args) => calls.push(args) })
+  const stopPage = track(page, { view: false, onTravel: (...args) => calls.push([...args, measuredViewport(page)]) })
   pump()
-  assert.equal(calls.at(-1)[1], window.innerHeight, 'the page passes the window height')
+  assert.deepEqual(calls.at(-1).slice(1), [window.innerHeight], 'the page measures the window height')
   stopPage()
+  assert.equal(measuredViewport(page), 0, 'a released element has no measurement')
 })
 
 test('driver: readPinOffset resolves rem, em, vh/svh/lvh/dvh, vw and bare numbers to px', async () => {

@@ -218,7 +218,7 @@ export function useTrack<T extends HTMLElement = HTMLDivElement>(
         onStatus: (status) => callbacksRef.current.onStatus?.(status),
         onScene: hasSceneCb ? (scene) => callbacksRef.current.onScene?.(scene) : undefined,
         onTravel: hasTravelCb
-          ? (t, viewport) => callbacksRef.current.onTravel?.(t, viewport)
+          ? (t) => callbacksRef.current.onTravel?.(t)
           : undefined,
         onPin: hasPinCb
           ? (p) => callbacksRef.current.onPin?.(p)

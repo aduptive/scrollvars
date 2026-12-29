@@ -441,7 +441,7 @@ Isolated consumer bundles of ScrollVars 1.24.1, esbuild 0.25.12, browser ESM/ES2
 | React imports | minified bytes | gzip bytes |
 | --- | ---: | ---: |
 | `usePointer` | 3965 | 1829 |
-| `ScrollVarsBoot` | 31816 | 11084 |
+| `ScrollVarsBoot` | 31821 | 11086 |
 | `Slider, Slide` | 21769 | 8619 |
 
 These are separate import fixtures, not additive route sizes or runtime benchmarks. Actual application savings depend on its import graph and bundler.
@@ -694,7 +694,7 @@ const ref = usePointer()          // or trackPointer(container) in vanilla
 
 ## Video scrub & WebGL
 
-`onTravel` fires on every driver frame while the element is near the viewport, with the raw 0..1 value. Feed it to whatever JS needs to follow the scroll. Track it with a custom `root` and that near-viewport culling never applies, by design: the callback fires every frame no matter where the root itself sits on screen. The optional second argument is the viewport height in px measured for that frame (the `root`'s `clientHeight`, or the window's), so a renderer that needs it does not read layout again.
+`onTravel` fires on every driver frame while the element is near the viewport, with the raw 0..1 value. Feed it to whatever JS needs to follow the scroll. Track it with a custom `root` and that near-viewport culling never applies, by design: the callback fires every frame no matter where the root itself sits on screen.
 
 ```tsx
 import { useTrack, useScenes } from 'scrollvars/react'

@@ -1321,19 +1321,6 @@ test('react: a fragment slide and its uncle keep distinct keys across a reorder'
   )
 })
 
-test('react: useTrack forwards the measured viewport height to onTravel', async () => {
-  await ensureDomAndWarmDriver()
-  const React = (await import('react')).default
-  const { createRoot } = await import('react-dom/client')
-  const { Track } = await import('../dist/react/index.js')
-  const root = createRoot(global.document.createElement('div'))
-  const calls = []
-  await React.act(async () => { root.render(React.createElement(Track, { onTravel: (...args) => calls.push(args) })) })
-  await React.act(async () => { flushFrames() })
-  assert.equal(calls.at(-1)?.[1], 800)
-  await React.act(async () => { root.unmount() })
-})
-
 test('react: useTrack settles to one tracked node under StrictMode double-invocation, no leak on unmount', async () => {
   await ensureDomAndWarmDriver()
   const React = (await import('react')).default
