@@ -182,6 +182,25 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       Liquid.flushSync(() => root.render(Liquid.h(Liquid.LiquidType, { scrollRoot: '[[' }, Liquid.h('h2', null, 'Invalid root'))))
       await frame()
       states.invalidSelectorKeepsTree = !!broken.querySelector('h2') && canvases(broken) === 0 && reported.length === 1
+      // The driver contains its own observer failure: the effect must not stay as a frozen canvas.
+      const resizeObserve = ResizeObserver.prototype.observe
+      ResizeObserver.prototype.observe = function (target, options) {
+        if (target === panel && !options) throw new Error('panel observe failed')
+        return resizeObserve.call(this, target, options)
+      }
+      const lost = document.createElement('section')
+      panel.prepend(lost)
+      try {
+        const lostView = Liquid.render(lost, { wrapper: { scrollRoot: '.panel' }, key: 'a', text: 'Driver failure' })
+        await frame()
+        const lostHeading = lost.querySelector('h2')
+        states.driverFailureKeepsHeading = !!lostHeading && canvases(lost) === 0 && !lostHeading.style.position
+        lostView.unmount()
+      } finally {
+        ResizeObserver.prototype.observe = resizeObserve
+        lost.remove()
+        reported.length = 1
+      }
       const observe = MutationObserver.prototype.observe
       MutationObserver.prototype.observe = () => { throw new Error('observe failed') }
       try {

@@ -231,7 +231,11 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
       // Measured in the driver's read phase: reading layout here would force a recalculation.
       const vp = measuredViewport(heading)
       draw(vp - t * (vp + headingHeight) + borderTop, vp)
+    }, onStatus(status) {
+      // Without scroll updates the canvas would freeze over the native heading.
+      if (status === 'failed') destroy()
     } })
+    if (!active) return passive
     stopMotion = onMotionChange(sync)
     canvas.addEventListener('webglcontextlost', destroy, { once: true })
     document.addEventListener('visibilitychange', sync)
