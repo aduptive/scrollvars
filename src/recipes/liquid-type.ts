@@ -247,7 +247,11 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
       // Failed, or taken over by another tracker: without updates the canvas would freeze over the heading.
       if (status !== 'attaching' && status !== 'active') destroy()
     } })
-    if (!active) return passive
+    if (!active) {
+      // Destroyed while attaching, before the cleanup existed: hand the attachment back.
+      stopTrack()
+      return passive
+    }
     stopMotion = onMotionChange(sync)
     canvas.addEventListener('webglcontextlost', destroy, { once: true })
     document.addEventListener('visibilitychange', sync)

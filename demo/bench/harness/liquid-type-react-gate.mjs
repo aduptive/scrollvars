@@ -236,6 +236,20 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       states.reentrantOwnership = !winner.available && last.available && canvases(contested) === 1
       last.destroy()
       states.reentrantCleanup = canvases(contested) === 0 && !contested.style.position
+      // The inner mount fails before it tracks: the outer attachment must not outlive both handles.
+      const getContext = HTMLCanvasElement.prototype.getContext
+      Liquid.track(contested, { root: panel, onStatus: status => {
+        if (status !== 'released') return
+        HTMLCanvasElement.prototype.getContext = () => null
+        try { winner = Liquid.mountLiquidType(contested, { root: panel }) } finally { HTMLCanvasElement.prototype.getContext = getContext }
+      } })
+      const abandoned = Liquid.mountLiquidType(contested, { root: panel })
+      await frame()
+      let rectReads = 0
+      contested.getBoundingClientRect = () => { rectReads++; return Element.prototype.getBoundingClientRect.call(contested) }
+      panel.scrollTop += 10
+      await frame()
+      states.reentrantFailureReleases = !winner.available && !abandoned.available && canvases(contested) === 0 && rectReads === 0
       contested.remove()
       const observe = MutationObserver.prototype.observe
       MutationObserver.prototype.observe = () => { throw new Error('observe failed') }
