@@ -3693,6 +3693,7 @@ var SV = (() => {
         if ((!entry.measured || resized) && strandedOnScreen(entry, geo, y))
           entry.held = true;
         entry.measured = true;
+        entry.vp = geo.vp;
         const stageForFit = entry.fit?.parentElement;
         const fitTop = entry.fit && entry.fit.offsetParent === stageForFit ? entry.fit.offsetTop || 0 : 0;
         const overflow = !!entry.fit && !entry.flow && fitTop + Math.max(entry.fit.offsetHeight, entry.fit.scrollHeight) > (stageForFit?.clientHeight ?? Math.max(geo.vp - entry.pinOffset, 0)) + 1;

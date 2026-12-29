@@ -1290,6 +1290,31 @@ test('driver: a tracker under a hidden custom scroll root writes a finite --sv-t
   untrack()
 })
 
+test('driver: measuredViewport serves onTravel the frame height without another layout read or argument', async () => {
+  const { track, measuredViewport } = await import('../dist/core/driver.js?travelviewport')
+  let reads = 0
+  const rootEl = {
+    clientTop: 0,
+    get clientHeight() { reads++; return 300 },
+    scrollTop: 0,
+    getBoundingClientRect: () => ({ top: 0, bottom: 300, height: 300 }),
+  }
+  const child = makeElement(100), page = makeElement(100)
+  place(child, 100)
+  place(page, 100)
+  const calls = []
+  const stopChild = track(child, { view: false, root: rootEl, onTravel: (...args) => calls.push([...args, measuredViewport(child)]) })
+  pump()
+  assert.deepEqual(calls, [[0.5, 300]], 'the callback still gets t alone; a custom root measures its clientHeight')
+  assert.equal(reads, 1, 'one read for the frame, shared with the callback')
+  stopChild()
+  const stopPage = track(page, { view: false, onTravel: (...args) => calls.push([...args, measuredViewport(page)]) })
+  pump()
+  assert.deepEqual(calls.at(-1).slice(1), [window.innerHeight], 'the page measures the window height')
+  stopPage()
+  assert.equal(measuredViewport(page), 0, 'a released element has no measurement')
+})
+
 test('driver: readPinOffset resolves rem, em, vh/svh/lvh/dvh, vw and bare numbers to px', async () => {
   window.innerWidth = 400
   const { track } = await import('../dist/core/driver.js?pinunits')
