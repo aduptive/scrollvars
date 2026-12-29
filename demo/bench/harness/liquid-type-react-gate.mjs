@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { buildSync } from 'esbuild'
 import { resolve } from 'node:path'
-import { chromium, webkit } from 'playwright'
+import { chromium, firefox, webkit } from 'playwright'
 
 const script = buildSync({
   stdin: {
@@ -56,7 +56,7 @@ const script = buildSync({
 }).outputFiles[0].text
 
 const engines = process.env.LIQUID_ENGINES ? process.env.LIQUID_ENGINES.split(',') : ['chromium', 'webkit']
-for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
+for (const engine of engines.map(name => ({ chromium, firefox, webkit })[name])) {
   const browser = await engine.launch({
     headless: process.env.GL_HEADFUL !== '1',
     ...(engine === webkit && process.env.WEBKIT ? { executablePath: process.env.WEBKIT } : {}),
@@ -230,7 +230,7 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
       const superseded = Liquid.mountLiquidType(contested, { root: panel })
       await frame()
       states.reentrantMount = winner.available && !superseded.available && canvases(contested) === 1 && contested.style.position === 'relative' &&
-        contested.querySelector('canvas').getBoundingClientRect().height === contested.clientHeight
+        contested.querySelector('canvas').getBoundingClientRect().height === contested.getBoundingClientRect().height
       // The registry still knows the winner: a new mount replaces it instead of stacking a second canvas.
       const last = Liquid.mountLiquidType(contested, { root: panel })
       states.reentrantOwnership = !winner.available && last.available && canvases(contested) === 1
