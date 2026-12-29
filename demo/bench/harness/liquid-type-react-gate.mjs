@@ -12,6 +12,8 @@ const script = buildSync({
       import { renderToString } from 'react-dom/server.browser'
       import { flushSync } from 'react-dom'
       import { LiquidType } from 'scrollvars/react/liquid-type'
+      import { mountLiquidType } from 'scrollvars/recipes/liquid-type'
+      import { track } from 'scrollvars'
       const title = () => h('h2', null, 'Alpha', h('br'), 'Beta')
       export function render(container, props) {
         const root = createRoot(container)
@@ -44,7 +46,7 @@ const script = buildSync({
         flushSync(() => root.render(h(LiquidType, null, h(Rich))))
         return root
       }
-      export { createRoot, h, LiquidType, flushSync }`,
+      export { createRoot, h, LiquidType, flushSync, mountLiquidType, track }`,
     resolveDir: process.cwd(),
   },
   bundle: true, format: 'iife', globalName: 'Liquid', write: false,
@@ -200,6 +202,24 @@ for (const engine of engines.map(name => ({ chromium, webkit })[name])) {
         ResizeObserver.prototype.observe = resizeObserve
         lost.remove()
         reported.length = 1
+      }
+      // Another tracker takes the heading over, after the mount or while the mount releases it.
+      for (const during of [false, true]) {
+        const taken = document.createElement('h2')
+        taken.textContent = 'Taken over'
+        panel.prepend(taken)
+        let calls = 0, stop
+        const takeOver = () => { stop = Liquid.track(taken, { root: panel, onTravel: () => calls++ }) }
+        if (during) Liquid.track(taken, { root: panel, onStatus: status => { if (status === 'released') takeOver() } })
+        const effect = Liquid.mountLiquidType(taken, { root: panel })
+        if (!during) takeOver()
+        await frame()
+        const before = calls
+        panel.scrollTop += 10
+        await frame()
+        states[during ? 'takenDuringMount' : 'takenAfterMount'] = !effect.available && canvases(taken) === 0 && !taken.style.position && calls > before
+        stop()
+        taken.remove()
       }
       const observe = MutationObserver.prototype.observe
       MutationObserver.prototype.observe = () => { throw new Error('observe failed') }

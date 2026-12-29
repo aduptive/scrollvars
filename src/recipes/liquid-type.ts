@@ -232,8 +232,8 @@ export function mountLiquidType(heading: HTMLElement, options: LiquidTypeOptions
       const vp = measuredViewport(heading)
       draw(vp - t * (vp + headingHeight) + borderTop, vp)
     }, onStatus(status) {
-      // Without scroll updates the canvas would freeze over the native heading.
-      if (status === 'failed') destroy()
+      // Failed, or taken over by another tracker: without updates the canvas would freeze over the heading.
+      if (status !== 'attaching' && status !== 'active') destroy()
     } })
     if (!active) return passive
     stopMotion = onMotionChange(sync)
